@@ -24,6 +24,7 @@ const USER_SELECT = {
   avatarUrl: true,
   bio: true,
   emailVerified: true,
+  gameEmailsEnabled: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -45,7 +46,7 @@ export class UsersService {
   ) {}
 
   async updateProfile(userId: string, dto: UpdateProfileDto): Promise<UserPublic> {
-    const data: Record<string, string | null> = {};
+    const data: Prisma.UserUpdateInput = {};
 
     if (dto.displayName !== undefined) data.displayName = dto.displayName.trim();
     if (dto.bio !== undefined) data.bio = dto.bio.trim() || null;
@@ -56,6 +57,8 @@ export class UsersService {
       }
       data.avatarUrl = url || null;
     }
+
+    if (typeof dto.gameEmailsEnabled === 'boolean') data.gameEmailsEnabled = dto.gameEmailsEnabled;
 
     if (Object.keys(data).length === 0) {
       throw new BadRequestException('Немає полів для оновлення');

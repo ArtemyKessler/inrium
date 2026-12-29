@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { GameEventType, type GameEvent, type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { GameEmailsService } from './game-emails.service';
 import { notificationPath } from './notification-path';
 
 export interface NotifyInput {
@@ -18,13 +19,22 @@ const WITH_REASON: GameEventType[] = [
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emails: GameEmailsService,
+  ) {}
 
   async notify(tx: Prisma.TransactionClient, input: NotifyInput): Promise<void> {
     const { event, gameTitle, recipientIds } = input;
     if (!recipientIds.length) return;
+    const deliveries = await this.emails.enqueue(tx, event, recipientIds);
     await tx.notification.createMany({
-      data: recipientIds.map((recipientId) => ({ recipientId, eventId: event.id, gameTitle })),
+      data: recipientIds.map((recipientId) => ({
+        recipientId,
+        eventId: event.id,
+        gameTitle,
+        emailDeliveryId: deliveries.get(recipientId),
+      })),
     });
   }
 

@@ -58,6 +58,17 @@ test('майстер і гравець дізнаються про дії одн
   await player.setViewportSize({ width: 320, height: 700 });
   await expectNoHorizontalOverflow(player);
 
+  // Посилання з листа веде просто до перемикача; вибір зберігається.
+  await player.goto('/profile#game-emails');
+  const emails = player.getByRole('checkbox', { name: /Листи про ігри/ });
+  await expect(emails).toBeInViewport();
+  await expect(emails).toBeChecked();
+  await emails.click();
+  await expect(player.getByText('Листи вимкнено')).toBeVisible();
+  await player.reload();
+  await expect(emails).not.toBeChecked();
+  await player.goto('/my/notifications');
+
   await gm.goto('/my/games');
   await gm.getByRole('button', { name: 'Скасувати гру' }).first().click();
   const dialog = gm.getByRole('dialog', { name: new RegExp(title) });

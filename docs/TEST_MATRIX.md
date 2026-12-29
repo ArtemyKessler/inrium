@@ -11,6 +11,8 @@
 | `csrf-cors.e2e-spec.ts` | CSRF, Origin, wildcard CORS | |
 | `rate-limit-captcha.e2e-spec.ts` | Auth limits, CAPTCHA required/fail-closed, enumeration | |
 | `email-lifecycle.e2e-spec.ts` | Register → verify → login, reset, resend, unverified block | |
+| `notifications.e2e-spec.ts` | Журнал подій, отримувачі, посилання, прочитане | |
+| `game-emails.e2e-spec.ts` | Черга листів: об'єднання, повтори, аварія, паралельні обробники, вимкнення | |
 | `email-smtp.integration.spec.ts` | Реальний SMTP у Mailpit | Потребує Mailpit |
 | `uploads.e2e-spec.ts` | MIME, magic, size, 403 чужої гри | |
 | `image-validation.spec.ts` | Magic bytes unit | |
@@ -36,6 +38,7 @@ pnpm --filter @inrium/backend test --runInBand
 | `tests/http.test.ts` | CSRF header, credentials, no localStorage tokens, refresh single-flight |
 | `tests/markdown-xss.test.tsx` | Небезпечний HTML у markdown |
 | `tests/auth-redirect.test.ts` | Guard redirect |
+| `tests/notifications.test.tsx` | Тексти сповіщень, лічильник у шапці |
 | `tests/home-page.test.tsx` | Секції головної, картка гри, посилання шапки за ролями |
 | `tests/time.test.ts` | Київський час: показ, введення, переведення годинника, підказка «У вас» за різних поясів машини |
 | `tests/home-banner.test.tsx` | Банер: рендер, кадри, форма, безпечні посилання |

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { formatKyivDate, formatKyivDateTime } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import GameEmailsSetting from '@/components/GameEmailsSetting';
 import VisitorTime from '@/components/VisitorTime';
 import ImageUpload from '@/components/ImageUpload';
 import { useAuth } from '@/context/AuthContext';
@@ -294,6 +295,8 @@ export default function ProfilePageClient() {
               </button>
             </form>
           </section>
+
+          <GameEmailsSetting enabled={user.gameEmailsEnabled ?? true} />
 
           {/* Change password */}
           <section style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: '24px 28px', marginBottom: 20 }}>

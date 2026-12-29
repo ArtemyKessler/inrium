@@ -10,6 +10,7 @@ const PASSWORD_HASH = bcrypt.hashSync(TEST_PASSWORD, 4); // низька вар�
 
 const TABLES = [
   'Notification',
+  'EmailDelivery',
   'GameEvent',
   'GameApplication',
   'Game',

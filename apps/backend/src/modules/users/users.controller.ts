@@ -20,7 +20,7 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Patch('me')
-  @ApiOperation({ summary: 'Update own profile (displayName, bio, avatarUrl)' })
+  @ApiOperation({ summary: 'Update own profile (displayName, bio, avatarUrl, gameEmailsEnabled)' })
   updateMe(@CurrentUser() user: UserPublic, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateProfile(user.id, dto);
   }

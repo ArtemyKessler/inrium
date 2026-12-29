@@ -108,6 +108,8 @@ model User {
   bio       String?
 
   emailVerified              Boolean   @default(false)
+  /// Листи про ігри та заявки. На листи для входу й пароля не впливає.
+  gameEmailsEnabled          Boolean   @default(true)
   /// sha256 одноразового токена (сам токен у БД не зберігається). Унікальність = швидкий пошук + цілісність.
   emailVerificationToken     String?   @unique
   emailVerificationExpiresAt DateTime?
@@ -124,6 +126,7 @@ model User {
   gameApplications GameApplication[]
   gameEvents       GameEvent[]
   notifications    Notification[]
+  emailDeliveries  EmailDelivery[]
 
   @@index([role])
   @@index([status])
@@ -340,6 +343,7 @@ model Game {
 
   applications GameApplication[]
   events       GameEvent[]
+  emailDeliveries EmailDelivery[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -407,9 +411,47 @@ model Notification {
   readAt      DateTime?
   createdAt   DateTime  @default(now())
 
+  /// Лист, у якому ця подія надсилається. Порожньо, якщо листа не передбачено.
+  emailDeliveryId String?
+  emailDelivery   EmailDelivery? @relation(fields: [emailDeliveryId], references: [id], onDelete: SetNull)
+
   @@unique([eventId, recipientId])
   @@index([recipientId, createdAt])
   @@index([recipientId, readAt])
+  @@index([emailDeliveryId])
+}
+
+enum EmailDeliveryStatus {
+  PENDING
+  SENT
+  /// Лист став неактуальним або людина вимкнула листи.
+  SKIPPED
+  FAILED
+}
+
+/// Черга листів. Ні адреси, ні тексту тут немає: лист складається з подій у момент відправлення.
+model EmailDelivery {
+  id          String              @id @default(cuid())
+  recipientId String
+  recipient   User                @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  gameId      String
+  game        Game                @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  type        GameEventType
+  status      EmailDeliveryStatus @default(PENDING)
+  attempts    Int                 @default(0)
+  sendAfter   DateTime
+  /// Лист зараз надсилається. Після цього часу його бере інша спроба (процес міг зупинитися).
+  lockedUntil DateTime?
+  /// Лише код помилки: відповідь SMTP може містити адресу.
+  lastError   String?
+  createdAt   DateTime            @default(now())
+
+  notifications Notification[]
+
+  @@index([status, sendAfter])
+  @@index([recipientId])
+  @@index([gameId])
+  @@index([createdAt])
 }
 
 // ─── Game Systems ──────────────────────────────────────────────────────────────

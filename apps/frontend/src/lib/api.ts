@@ -111,6 +111,7 @@ export interface AuthUser {
   status: 'ACTIVE' | 'BLOCKED' | 'DELETED';
   avatarUrl: string | null;
   bio?: string | null;
+  gameEmailsEnabled?: boolean;
   createdAt?: string;
 }
 
@@ -171,6 +172,14 @@ export interface UpdateProfilePayload {
   displayName?: string;
   bio?: string;
   avatarUrl?: string;
+}
+
+/** Листи про заявки, перенесення й скасування ігор. */
+export async function apiSetGameEmails(enabled: boolean): Promise<AuthUser> {
+  return apiFetchAuth<AuthUser>('/users/me', {
+    method: 'PATCH',
+    body: JSON.stringify({ gameEmailsEnabled: enabled }),
+  });
 }
 
 export async function apiUpdateProfile(payload: UpdateProfilePayload): Promise<AuthUser> {
