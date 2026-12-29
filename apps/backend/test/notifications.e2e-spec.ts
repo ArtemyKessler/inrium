@@ -115,7 +115,7 @@ describe('Сповіщення про заявки та ігри', () => {
       expect(await items(master.client)).toEqual([]);
 
       // Сторінка скасованої гри віддає 404, тож старе сповіщення більше на неї не веде.
-      await master.client.patch(`/api/games/${game.id}`, { status: 'CANCELLED' });
+      await master.client.post(`/api/games/${game.id}/cancel`, {});
       expect((await items(player.client)).map((i) => i.url)).toEqual(['/my/applications', '/my/applications']);
     });
 
@@ -128,12 +128,9 @@ describe('Сповіщення про заявки та ігри', () => {
       expect(await ctx.prisma.gameEvent.count()).toBe(0);
     });
 
-    it('скасування разом зі зміною дати дає одне сповіщення', async () => {
-      await master.client.patch(`/api/games/${game.id}`, {
-        status: 'CANCELLED',
-        startsAt: '2027-02-01T17:00:00Z',
-      });
-      await master.client.patch(`/api/games/${game.id}`, { status: 'CANCELLED' });
+    it('повторне скасування не дублює сповіщення', async () => {
+      expect((await master.client.post(`/api/games/${game.id}/cancel`, {})).status).toBe(200);
+      expect((await master.client.post(`/api/games/${game.id}/cancel`, {})).status).toBe(409);
       expect(await items(approved.client)).toEqual([
         expect.objectContaining({ type: 'GAME_CANCELLED', url: '/my/applications' }),
       ]);
@@ -143,11 +140,11 @@ describe('Сповіщення про заявки та ігри', () => {
 
     it('якщо гру скасував адміністратор, про це дізнається і майстер', async () => {
       const admin = await createLoggedInUser(ctx, { role: UserRole.ADMIN });
-      await admin.client.patch(`/api/games/${game.id}`, { status: 'CANCELLED' });
+      await admin.client.post(`/api/games/${game.id}/cancel`, {});
       expect(await items(master.client)).toEqual([
         expect.objectContaining({ type: 'GAME_CANCELLED', url: '/my/games' }),
       ]);
-      expect((await ctx.prisma.gameEvent.findFirstOrThrow()).actorRole).toBe('ADMIN');
+      expect((await ctx.prisma.gameEvent.findFirstOrThrow({ where: { type: 'GAME_CANCELLED' } })).actorRole).toBe('ADMIN');
     });
   });
 

@@ -195,6 +195,19 @@ export interface DeleteAccountPayload {
   confirmation: string;
 }
 
+export interface AccountDeletionPreview {
+  /** Ігри, які буде скасовано: у них є заявки гравців. */
+  cancelledGames: Array<{ id: string; title: string; startsAt: string | null; approvedCount: number; pendingCount: number }>;
+  /** Ігри без жодної заявки: зникнуть повністю. */
+  deletedGameCount: number;
+  /** Власні активні заявки на чужі ігри, які буде відкликано. */
+  withdrawnApplicationCount: number;
+}
+
+export async function apiGetAccountDeletionPreview(): Promise<AccountDeletionPreview> {
+  return apiFetchAuth<AccountDeletionPreview>('/users/me/deletion-preview');
+}
+
 export async function apiDeleteMyAccount(
   payload: DeleteAccountPayload,
 ): Promise<{ message: string }> {
@@ -724,6 +737,8 @@ export interface GameMaster {
   id: string;
   displayName: string;
   avatarUrl: string | null;
+  /** Акаунт видалено: публічного профілю немає, посилання не показуємо. */
+  isDeleted?: boolean;
 }
 
 export interface GameListItem {
@@ -777,7 +792,15 @@ export async function apiApplyToGame(gameId: string, message?: string): Promise<
 }
 
 export type GameStatus = 'DRAFT' | 'OPEN' | 'FULL' | 'IN_PROGRESS' | 'FINISHED' | 'CANCELLED';
-export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'REMOVED';
+export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'REMOVED' | 'CLOSED';
+
+export interface ApplicationEvent {
+  id: string;
+  type: string;
+  actorRole: 'PLAYER' | 'MASTER' | 'ADMIN' | 'SYSTEM';
+  note: string | null;
+  createdAt: string;
+}
 
 export interface GameApplication {
   id: string;
@@ -785,6 +808,7 @@ export interface GameApplication {
   message: string | null;
   createdAt: string;
   updatedAt?: string;
+  events?: ApplicationEvent[];
   user?: GameMaster;
   game?: {
     status: GameStatus;
@@ -804,6 +828,7 @@ export interface MyGameApplication {
   message: string | null;
   createdAt: string;
   updatedAt: string;
+  events: ApplicationEvent[];
   game: {
     id: string;
     slug: string;
@@ -811,6 +836,8 @@ export interface MyGameApplication {
     status: GameStatus;
     startsAt: string | null;
     master: { id: string; displayName: string };
+    /** Причина скасування, якщо майстер її вказав. */
+    cancelReason: string | null;
   };
 }
 
@@ -838,8 +865,12 @@ export async function apiGetMyApplications(): Promise<MyGameApplication[]> {
   return apiFetchAuth<MyGameApplication[]>('/games/my/applications');
 }
 
-export async function apiGetGameById(id: string): Promise<GameListItem> {
-  return apiFetchAuth<GameListItem>(`/games/by-id/${id}`);
+export interface ManagedGame extends GameListItem {
+  applicationCount: number;
+}
+
+export async function apiGetGameById(id: string): Promise<ManagedGame> {
+  return apiFetchAuth<ManagedGame>(`/games/by-id/${id}`);
 }
 
 export async function apiGetGameApplications(gameId: string): Promise<GameApplication[]> {
@@ -862,6 +893,10 @@ export async function apiDeleteGame(id: string): Promise<void> {
   await apiFetchAuth<void>(`/games/${id}`, { method: 'DELETE' });
 }
 
+export async function apiCancelGame(id: string, reason?: string): Promise<void> {
+  await apiFetchAuth(`/games/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) });
+}
+
 export async function apiCancelGameApplication(gameId: string, appId: string): Promise<GameApplication> {
   return apiFetchAuth<GameApplication>(`/games/${gameId}/applications/${appId}/cancel`, { method: 'PATCH' });
 }
@@ -870,12 +905,12 @@ export async function apiApproveGameApplication(gameId: string, appId: string): 
   return apiFetchAuth<GameApplication>(`/games/${gameId}/applications/${appId}/approve`, { method: 'PATCH' });
 }
 
-export async function apiRejectGameApplication(gameId: string, appId: string): Promise<GameApplication> {
-  return apiFetchAuth<GameApplication>(`/games/${gameId}/applications/${appId}/reject`, { method: 'PATCH' });
+export async function apiRejectGameApplication(gameId: string, appId: string, reason?: string): Promise<GameApplication> {
+  return apiFetchAuth<GameApplication>(`/games/${gameId}/applications/${appId}/reject`, { method: 'PATCH', body: JSON.stringify({ reason }) });
 }
 
-export async function apiRemoveGameApplication(gameId: string, appId: string): Promise<GameApplication> {
-  return apiFetchAuth<GameApplication>(`/games/${gameId}/applications/${appId}/remove`, { method: 'PATCH' });
+export async function apiRemoveGameApplication(gameId: string, appId: string, reason?: string): Promise<GameApplication> {
+  return apiFetchAuth<GameApplication>(`/games/${gameId}/applications/${appId}/remove`, { method: 'PATCH', body: JSON.stringify({ reason }) });
 }
 
 /** Alias for public game detail by slug */

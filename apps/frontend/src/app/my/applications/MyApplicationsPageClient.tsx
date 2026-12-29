@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import ApplicationHistory from '@/components/games/ApplicationHistory';
 import { apiGetMyApplications, type MyGameApplication } from '@/lib/api';
 import { APPLICATION_STATUS_COLOR, APPLICATION_STATUS_LABEL, formatGameDate } from '@/lib/game-labels';
 import { formatApiError } from '@/lib/formatApiError';
@@ -59,17 +60,27 @@ export default function MyApplicationsPageClient() {
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <div>
-                      <Link href={`/games/${app.game.slug}`} style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', textDecoration: 'none' }}>
-                        {app.game.title}
-                      </Link>
+                      {app.game.status === 'CANCELLED' ? (
+                        <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{app.game.title}</span>
+                      ) : (
+                        <Link href={`/games/${app.game.slug}`} style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', textDecoration: 'none' }}>
+                          {app.game.title}
+                        </Link>
+                      )}
                       <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
                         Майстер: {app.game.master.displayName} · {formatGameDate(app.game.startsAt)}
                       </p>
+                      {app.game.status === 'CANCELLED' && (
+                        <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--danger)', overflowWrap: 'anywhere' }}>
+                          Гру скасовано{app.game.cancelReason ? `: ${app.game.cancelReason}` : ''}
+                        </p>
+                      )}
                     </div>
                     <span style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 12, height: 'fit-content', color, background: `${color}18`, border: `1px solid ${color}35` }}>
                       {APPLICATION_STATUS_LABEL[app.status]}
                     </span>
                   </div>
+                  <ApplicationHistory events={app.events} />
                 </li>
               );
             })}

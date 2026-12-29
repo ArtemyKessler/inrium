@@ -22,6 +22,7 @@ export const APPLICATION_STATUS_LABEL: Record<string, string> = {
   REJECTED: 'Відхилено',
   CANCELLED: 'Скасовано',
   REMOVED: 'Виключено майстром',
+  CLOSED: 'Закрито',
 };
 
 export const APPLICATION_STATUS_COLOR: Record<string, string> = {
@@ -30,6 +31,16 @@ export const APPLICATION_STATUS_COLOR: Record<string, string> = {
   REJECTED: '#ef4444',
   CANCELLED: '#6b7280',
   REMOVED: '#a855f7',
+  CLOSED: '#6b7280',
+};
+
+export const APPLICATION_EVENT_LABEL: Record<string, string> = {
+  APPLICATION_SUBMITTED: 'Заявку подано',
+  APPLICATION_WITHDRAWN: 'Заявку відкликано',
+  APPLICATION_APPROVED: 'Заявку схвалено',
+  APPLICATION_REJECTED: 'Заявку відхилено',
+  PLAYER_REMOVED: 'Гравця виключено',
+  APPLICATION_CLOSED: 'Заявку закрито без рішення',
 };
 
 export function recruitmentStatusLabel(status: string): string {
