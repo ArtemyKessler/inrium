@@ -23,6 +23,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import type { UserPublic } from '../auth/types/auth-response.type';
 import { readUploadedFile } from '../uploads/read-upload';
 import { ApplyGameDto } from './dto/apply-game.dto';
+import { ReasonDto } from './dto/reason.dto';
 import { CreateGameDto } from './dto/create-game.dto';
 import { GameQueryDto } from './dto/game-query.dto';
 import { UpdateGameDto } from './dto/update-game.dto';
@@ -105,9 +106,18 @@ export class GamesController {
   @Roles(UserRole.GAME_MASTER, UserRole.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
   @SkipResponseWrap()
-  @ApiOperation({ summary: 'Delete game (owner or admin)' })
+  @ApiOperation({ summary: 'Delete game without applications (owner or admin)' })
   remove(@Param('id') id: string, @CurrentUser() user: UserPublic) {
     return this.gamesService.remove(id, user);
+  }
+
+  @Post(':id/cancel')
+  @ApiBearerAuth()
+  @Roles(UserRole.GAME_MASTER, UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Cancel game for good, keeping applications (owner or admin)' })
+  cancelGame(@Param('id') id: string, @Body() dto: ReasonDto, @CurrentUser() user: UserPublic) {
+    return this.gamesService.cancel(id, user, dto?.reason);
   }
 
   @Post(':id/cover')
@@ -164,9 +174,10 @@ export class GamesController {
   reject(
     @Param('id') id: string,
     @Param('appId') appId: string,
+    @Body() dto: ReasonDto,
     @CurrentUser() user: UserPublic,
   ) {
-    return this.gamesService.updateApplication(id, appId, 'reject', user);
+    return this.gamesService.updateApplication(id, appId, 'reject', user, dto?.reason);
   }
 
   @Patch(':id/applications/:appId/cancel')
@@ -188,9 +199,10 @@ export class GamesController {
   removePlayer(
     @Param('id') id: string,
     @Param('appId') appId: string,
+    @Body() dto: ReasonDto,
     @CurrentUser() user: UserPublic,
   ) {
-    return this.gamesService.removeApplication(id, appId, user);
+    return this.gamesService.removeApplication(id, appId, user, dto?.reason);
   }
 
   @Public()

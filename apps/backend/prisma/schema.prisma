@@ -64,6 +64,8 @@ enum GameApplicationStatus {
   REJECTED
   CANCELLED
   REMOVED
+  /// Гра закінчилася або скасована раніше, ніж майстер ухвалив рішення.
+  CLOSED
 }
 
 /// Події гри та заявок. Перенесення й скасування гри не мають applicationId.
@@ -328,7 +330,7 @@ model Game {
   startsAt    DateTime?
 
   masterId String
-  master   User   @relation("GameMaster", fields: [masterId], references: [id], onDelete: Cascade)
+  master   User   @relation("GameMaster", fields: [masterId], references: [id], onDelete: Restrict)
 
   systemId String?
   system   ContentItem? @relation("GameSystem", fields: [systemId], references: [id], onDelete: SetNull)
@@ -351,9 +353,9 @@ model Game {
 model GameApplication {
   id      String                  @id @default(cuid())
   gameId  String
-  game    Game                    @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  game    Game                    @relation(fields: [gameId], references: [id], onDelete: Restrict)
   userId  String
-  user    User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
   status  GameApplicationStatus   @default(PENDING)
   message String?
 

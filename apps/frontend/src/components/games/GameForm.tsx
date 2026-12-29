@@ -12,19 +12,19 @@ import {
   apiUpdateGame,
   apiUploadGameCover,
   type CreateGamePayload,
-  type GameListItem,
+  type ManagedGame,
   type GameStatus,
 } from '@/lib/api';
 import { GAME_STATUS_LABEL, slugifyTitle } from '@/lib/game-labels';
 import { coverFocusFromEntity, coverFocusToPayload } from '@/lib/cover-focus';
 
+/** Скасування — окрема дія на сторінці «Мої ігри»: вона закриває заявки й незворотна. */
 const STATUS_OPTIONS: { value: GameStatus; label: string }[] = [
   { value: 'DRAFT', label: GAME_STATUS_LABEL.DRAFT },
   { value: 'OPEN', label: GAME_STATUS_LABEL.OPEN },
   { value: 'FULL', label: GAME_STATUS_LABEL.FULL },
   { value: 'IN_PROGRESS', label: GAME_STATUS_LABEL.IN_PROGRESS },
   { value: 'FINISHED', label: GAME_STATUS_LABEL.FINISHED },
-  { value: 'CANCELLED', label: GAME_STATUS_LABEL.CANCELLED },
 ];
 
 const inputStyle = {
@@ -50,12 +50,16 @@ const labelStyle = {
 };
 
 interface GameFormProps {
-  initial?: GameListItem;
+  initial?: ManagedGame;
 }
 
 export default function GameForm({ initial }: GameFormProps) {
   const router = useRouter();
   const isEdit = !!initial;
+  // Гру із заявками не можна сховати в чернетки: гравці втратили б її сторінку.
+  const statusOptions = STATUS_OPTIONS.filter(
+    (o) => o.value !== 'DRAFT' || !initial?.applicationCount || initial.status === 'DRAFT',
+  );
 
   const [title, setTitle] = useState(initial?.title ?? '');
   const [slug, setSlug] = useState(initial?.slug ?? '');
@@ -152,7 +156,7 @@ export default function GameForm({ initial }: GameFormProps) {
         <div>
           <label style={labelStyle}>Статус</label>
           <select style={inputStyle} value={status} onChange={(e) => setStatus(e.target.value as GameStatus)}>
-            {STATUS_OPTIONS.map((o) => (
+            {statusOptions.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>

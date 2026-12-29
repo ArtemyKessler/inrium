@@ -32,10 +32,16 @@ export class UsersController {
     return this.usersService.changePassword(user.id, dto);
   }
 
+  @Get('me/deletion-preview')
+  @ApiOperation({ summary: 'What deleting own account will do to games and applications' })
+  deletionPreview(@CurrentUser() user: UserPublic) {
+    return this.usersService.accountDeletionPreview(user.id);
+  }
+
   @Post('me/delete-account')
-  // Разом з акаунтом каскадно зникають його ігри та заявки.
+  // Майбутні ігри майстра скасовуються, а в зіграних змінюється його ім'я.
   @RefreshesPages('users', 'games', 'content')
-  @ApiOperation({ summary: 'Permanently delete own account (hard delete)' })
+  @ApiOperation({ summary: 'Permanently delete own account (personal data erased, played games kept)' })
   deleteAccount(@CurrentUser() user: UserPublic, @Body() dto: DeleteAccountDto) {
     return this.usersService.deleteAccount(user.id, dto);
   }
