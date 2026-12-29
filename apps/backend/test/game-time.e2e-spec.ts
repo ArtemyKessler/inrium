@@ -27,6 +27,13 @@ describe('Дата початку гри', () => {
     expect(res.data<{ startsAt: string }>().startsAt).toBe('2027-01-15T17:00:00.000Z');
   });
 
+  it('null прибирає дату, а запит без дати її не чіпає', async () => {
+    const { id } = (await create('clear', '2027-01-15T17:00:00Z')).data<{ id: string }>();
+    const patch = async (body: object) => (await master.patch(`/api/games/${id}`, body)).data<{ startsAt: string | null }>().startsAt;
+    expect(await patch({ title: 'Нова назва' })).toBe('2027-01-15T17:00:00.000Z');
+    expect(await patch({ startsAt: null })).toBeNull();
+  });
+
   it.each(['2027-01-15T19:00', '2027-01-15T19:00:00.000', '2027-01-15', 'завтра'])(
     'відхиляє дату без поясу: %s',
     async (startsAt) => {

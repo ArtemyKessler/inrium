@@ -91,8 +91,8 @@ export default function GameForm({ initial }: GameFormProps) {
       description: description.trim(),
       status,
       maxPlayers: maxPlayers ? parseInt(maxPlayers, 10) : undefined,
-      // Незмінену дату не надсилаємо, щоб збереження інших полів не могло її зсунути.
-      startsAt: startsAt === toKyivInput(initial?.startsAt) ? undefined : (fromKyivInput(startsAt) ?? undefined),
+      // Незмінену дату не надсилаємо, щоб збереження інших полів не могло її зсунути; null прибирає дату.
+      startsAt: startsAt === toKyivInput(initial?.startsAt) ? undefined : fromKyivInput(startsAt),
       gameSystemId: gameSystemId || undefined,
       coverImageUrl: isEdit ? coverImageUrl.trim() : (coverImageUrl.trim() || undefined),
       ...coverFocusToPayload(coverFocus),

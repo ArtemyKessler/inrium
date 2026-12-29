@@ -48,5 +48,14 @@ test('19:00 у формі — це 19:00 за Києвом на всіх сто�
   await expect(kyivPage.getByRole('button', { name: /Тема/ }).first()).toBeVisible();
   await expect(kyivPage.getByText('У вас:')).toHaveCount(0);
   await kyiv.close();
+
+  await page.goto('/my/games');
+  await page.locator('div', { hasText: title }).locator('a[href$="/edit"]').first().click();
+  await expect(startsAt).toHaveValue('2027-01-15T19:00');
+  await startsAt.fill('');
+  await page.locator('button[type=submit]').click();
+  await expect(page).toHaveURL(/\/my\/games$/);
+  await page.goto('/games');
+  await expect(page.getByRole('link', { name: title })).toContainText('Дата уточнюється');
   expect(errors).toEqual([]);
 });
