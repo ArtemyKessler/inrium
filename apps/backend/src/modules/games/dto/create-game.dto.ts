@@ -9,6 +9,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   Max,
   Min,
   MinLength,
@@ -46,6 +47,7 @@ export class CreateGameDto extends CoverFocusDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsDateString()
+  @Matches(/T.+(Z|[+-]\d{2}:\d{2})$/i, { message: 'startsAt: вкажіть часовий пояс (Z або ±ГГ:ХХ)' })
   startsAt?: string;
 
   @ApiPropertyOptional()

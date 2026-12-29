@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { formatKyivDateTime } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import GameApplyButton from '@/components/GameApplyButton';
+import VisitorTime from '@/components/VisitorTime';
 import MarkdownContent from '@/components/MarkdownContent';
 import { apiGetGameBySlug, resolveMediaUrl } from '@/lib/api';
 import { recruitmentStatusLabel } from '@/lib/game-labels';
@@ -29,18 +31,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   } catch {
     return { title: 'Ігрова сесія — INRIUM' };
   }
-}
-
-function formatDate(d: string | null) {
-  if (!d) return 'Дата уточнюється';
-  return new Date(d).toLocaleString('uk-UA', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
 
 interface Props {
@@ -91,7 +81,10 @@ export default async function GameDetailPage({ params }: Props) {
             color: 'var(--text-dim)',
           }}
         >
-          <div>📅 <strong style={{ color: 'var(--text)' }}>{formatDate(game.startsAt)}</strong></div>
+          <div>
+            📅 <strong style={{ color: 'var(--text)' }}>{formatKyivDateTime(game.startsAt, { weekday: true })}</strong>
+            <VisitorTime value={game.startsAt} />
+          </div>
           <div>
             🧙 Майстер:{' '}
             <Link href={`/users/${game.master.id}`} style={{ color: 'var(--accent-text)' }}>

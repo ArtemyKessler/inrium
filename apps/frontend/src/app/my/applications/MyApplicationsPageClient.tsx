@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { formatKyivDateTime } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import VisitorTime from '@/components/VisitorTime';
 import { apiGetMyApplications, type MyGameApplication } from '@/lib/api';
-import { APPLICATION_STATUS_COLOR, APPLICATION_STATUS_LABEL, formatGameDate } from '@/lib/game-labels';
+import { APPLICATION_STATUS_COLOR, APPLICATION_STATUS_LABEL } from '@/lib/game-labels';
 import { formatApiError } from '@/lib/formatApiError';
 
 export default function MyApplicationsPageClient() {
@@ -63,7 +65,8 @@ export default function MyApplicationsPageClient() {
                         {app.game.title}
                       </Link>
                       <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-                        Майстер: {app.game.master.displayName} · {formatGameDate(app.game.startsAt)}
+                        Майстер: {app.game.master.displayName} · {formatKyivDateTime(app.game.startsAt)}
+                        <VisitorTime value={app.game.startsAt} />
                       </p>
                     </div>
                     <span style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 12, height: 'fit-content', color, background: `${color}18`, border: `1px solid ${color}35` }}>

@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { formatKyivDateTime } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import VisitorTime from '@/components/VisitorTime';
 import {
   apiApproveGameApplication,
   apiGetGameApplications,
@@ -16,7 +18,6 @@ import {
 import {
   APPLICATION_STATUS_COLOR,
   APPLICATION_STATUS_LABEL,
-  formatGameDate,
   recruitmentStatusLabel,
 } from '@/lib/game-labels';
 import { formatApiError } from '@/lib/formatApiError';
@@ -123,8 +124,9 @@ export default function GameApplicationsPageClient({ gameId }: Props) {
           <div style={{ marginBottom: 24 }}>
             <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 8px' }}>{game.title}</h1>
             <p style={{ margin: 0, fontSize: 14, color: 'var(--text-muted)' }}>
-              {recruitmentStatusLabel(game.status)} · {formatGameDate(game.startsAt)}
+              {recruitmentStatusLabel(game.status)} · {formatKyivDateTime(game.startsAt)}
               {game.maxPlayers != null && ` · ${game.approvedCount}/${game.maxPlayers} гравців`}
+              <VisitorTime value={game.startsAt} />
             </p>
             <Link href={`/games/${game.slug}`} style={{ fontSize: 13, color: 'var(--success)', textDecoration: 'none' }}>
               Публічна сторінка →
@@ -174,7 +176,7 @@ export default function GameApplicationsPageClient({ gameId }: Props) {
                         <p style={{ margin: '0 0 6px', fontSize: 14, color: 'var(--text-dim)', fontStyle: 'italic' }}>«{app.message}»</p>
                       )}
                       <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
-                        {new Date(app.createdAt).toLocaleString('uk-UA')}
+                        {formatKyivDateTime(app.createdAt)}
                       </p>
                     </div>
                     {isPending && (

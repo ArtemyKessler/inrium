@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { fromKyivInput, toKyivInput } from '@inrium/shared';
+import VisitorTime from '@/components/VisitorTime';
 import MarkdownEditor from '@/components/MarkdownEditor';
 import ImageUpload from '@/components/ImageUpload';
 import {
@@ -13,7 +15,7 @@ import {
   type GameListItem,
   type GameStatus,
 } from '@/lib/api';
-import { GAME_STATUS_LABEL, slugifyTitle, toDatetimeLocalValue } from '@/lib/game-labels';
+import { GAME_STATUS_LABEL, slugifyTitle } from '@/lib/game-labels';
 import { coverFocusFromEntity, coverFocusToPayload } from '@/lib/cover-focus';
 
 const STATUS_OPTIONS: { value: GameStatus; label: string }[] = [
@@ -61,7 +63,7 @@ export default function GameForm({ initial }: GameFormProps) {
   const [description, setDescription] = useState(initial?.description ?? '');
   const [status, setStatus] = useState<GameStatus>((initial?.status as GameStatus) ?? 'DRAFT');
   const [maxPlayers, setMaxPlayers] = useState(initial?.maxPlayers?.toString() ?? '');
-  const [startsAt, setStartsAt] = useState(toDatetimeLocalValue(initial?.startsAt));
+  const [startsAt, setStartsAt] = useState(toKyivInput(initial?.startsAt));
   const [gameSystemId, setGameSystemId] = useState(initial?.gameSystem?.id ?? '');
   const [coverImageUrl, setCoverImageUrl] = useState(initial?.coverImageUrl ?? '');
   const [coverFocus, setCoverFocus] = useState(() => coverFocusFromEntity(initial));
@@ -89,7 +91,8 @@ export default function GameForm({ initial }: GameFormProps) {
       description: description.trim(),
       status,
       maxPlayers: maxPlayers ? parseInt(maxPlayers, 10) : undefined,
-      startsAt: startsAt ? new Date(startsAt).toISOString() : undefined,
+      // Незмінену дату не надсилаємо, щоб збереження інших полів не могло її зсунути.
+      startsAt: startsAt === toKyivInput(initial?.startsAt) ? undefined : (fromKyivInput(startsAt) ?? undefined),
       gameSystemId: gameSystemId || undefined,
       coverImageUrl: isEdit ? coverImageUrl.trim() : (coverImageUrl.trim() || undefined),
       ...coverFocusToPayload(coverFocus),
@@ -161,8 +164,9 @@ export default function GameForm({ initial }: GameFormProps) {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div>
-          <label style={labelStyle}>Дата і час</label>
-          <input style={inputStyle} type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+          <label htmlFor="game-starts-at" style={labelStyle}>Дата і час (за Києвом)</label>
+          <input id="game-starts-at" style={inputStyle} type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+          <VisitorTime value={fromKyivInput(startsAt)} />
         </div>
         <div>
           <label style={labelStyle}>Ігрова система</label>
