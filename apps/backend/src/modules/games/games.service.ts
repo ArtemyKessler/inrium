@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   GameApplicationStatus,
+  GameEventType,
   GameStatus,
   Prisma,
   UserRole,
@@ -14,6 +15,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { generateSlug } from '../content/utils/slug.util';
 import type { UserPublic } from '../auth/types/auth-response.type';
+import { GameEventsService } from './game-events.service';
 import type { ApplyGameDto } from './dto/apply-game.dto';
 import type { CreateGameDto } from './dto/create-game.dto';
 import type { GameQueryDto } from './dto/game-query.dto';
@@ -80,6 +82,12 @@ const PUBLIC_STATUSES: GameStatus[] = [
 
 const RECRUITMENT_STATUSES: GameStatus[] = [GameStatus.OPEN, GameStatus.FULL];
 
+/** Форма надсилає дату з точністю до хвилини, тож секунди перенесенням не вважаємо. */
+function sameMinute(a: Date | null, b: Date | null): boolean {
+  if (!a || !b) return a === b;
+  return Math.floor(a.getTime() / 60_000) === Math.floor(b.getTime() / 60_000);
+}
+
 /** Публічний список ігор — лише дозволені статуси; ігнорує DRAFT/CANCELLED з query. */
 function resolvePublicListStatus(status?: GameStatus): GameStatus | { in: GameStatus[] } {
   if (status && PUBLIC_STATUSES.includes(status)) {
@@ -93,6 +101,7 @@ export class GamesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly uploads: UploadsService,
+    private readonly events: GameEventsService,
   ) {}
 
   async list(query: GameQueryDto) {
@@ -239,42 +248,66 @@ export class GamesService {
       if (clash) throw new ConflictException(`Slug "${dto.slug}" already exists`);
     }
 
-    return this.prisma.game.update({
-      where: { id },
-      data: {
-        ...(dto.title !== undefined && { title: dto.title }),
-        ...(dto.slug !== undefined && { slug: dto.slug }),
-        ...(dto.description !== undefined && { description: dto.description }),
-        ...(dto.status !== undefined && { status: dto.status }),
-        ...(dto.maxPlayers !== undefined && { maxPlayers: dto.maxPlayers }),
-        ...(dto.startsAt !== undefined && {
-          startsAt: dto.startsAt ? new Date(dto.startsAt) : null,
-        }),
-        ...(dto.gameSystemId !== undefined && { gameSystemId: dto.gameSystemId || null }),
-        ...(dto.coverImageUrl !== undefined && { coverImageUrl: dto.coverImageUrl || null }),
-        ...coverFocusUpdateData(dto, {
-          imageCleared: isClearedImageUrl(dto.coverImageUrl),
-          imageReplaced:
-            dto.coverImageUrl !== undefined &&
-            !isClearedImageUrl(dto.coverImageUrl) &&
-            dto.coverImageUrl !== game.coverImageUrl,
-        }),
-      },
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        description: true,
-        coverImageUrl: true,
-        ...COVER_FOCUS_SELECT,
-        status: true,
-        maxPlayers: true,
-        startsAt: true,
-        createdAt: true,
-        updatedAt: true,
-        master: { select: { id: true, displayName: true, avatarUrl: true } },
-        gameSystem: { select: { id: true, slug: true, title: true } },
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const before = await this.lockGame(tx, id);
+
+      const updated = await tx.game.update({
+        where: { id },
+        data: {
+          ...(dto.title !== undefined && { title: dto.title }),
+          ...(dto.slug !== undefined && { slug: dto.slug }),
+          ...(dto.description !== undefined && { description: dto.description }),
+          ...(dto.status !== undefined && { status: dto.status }),
+          ...(dto.maxPlayers !== undefined && { maxPlayers: dto.maxPlayers }),
+          ...(dto.startsAt !== undefined && {
+            startsAt: dto.startsAt ? new Date(dto.startsAt) : null,
+          }),
+          ...(dto.gameSystemId !== undefined && { gameSystemId: dto.gameSystemId || null }),
+          ...(dto.coverImageUrl !== undefined && { coverImageUrl: dto.coverImageUrl || null }),
+          ...coverFocusUpdateData(dto, {
+            imageCleared: isClearedImageUrl(dto.coverImageUrl),
+            imageReplaced:
+              dto.coverImageUrl !== undefined &&
+              !isClearedImageUrl(dto.coverImageUrl) &&
+              dto.coverImageUrl !== game.coverImageUrl,
+          }),
+        },
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          description: true,
+          coverImageUrl: true,
+          ...COVER_FOCUS_SELECT,
+          status: true,
+          maxPlayers: true,
+          startsAt: true,
+          createdAt: true,
+          updatedAt: true,
+          master: { select: { id: true, displayName: true, avatarUrl: true } },
+          gameSystem: { select: { id: true, slug: true, title: true } },
+        },
+      });
+
+      if (before.status !== GameStatus.CANCELLED && updated.status === GameStatus.CANCELLED) {
+        await this.events.record(tx, { type: GameEventType.GAME_CANCELLED, game: before, actor: user });
+      } else if (
+        RECRUITMENT_STATUSES.includes(before.status) &&
+        RECRUITMENT_STATUSES.includes(updated.status) &&
+        !sameMinute(before.startsAt, updated.startsAt)
+      ) {
+        await this.events.record(tx, {
+          type: GameEventType.GAME_RESCHEDULED,
+          game: { ...before, title: updated.title },
+          actor: user,
+          data: {
+            previousStartsAt: before.startsAt?.toISOString() ?? null,
+            startsAt: updated.startsAt?.toISOString() ?? null,
+          },
+        });
+      }
+
+      return updated;
     });
   }
 
@@ -284,59 +317,53 @@ export class GamesService {
   }
 
   async apply(gameId: string, user: UserPublic, dto: ApplyGameDto) {
-    const game = await this.prisma.game.findUnique({ where: { id: gameId } });
-    if (!game || game.status !== GameStatus.OPEN) {
-      if (game?.status === GameStatus.FULL) {
-        throw new ConflictException('Набір на цю гру вже закрито.');
+    return this.prisma.$transaction(async (tx) => {
+      const game = await this.findAndLockGame(tx, gameId);
+      if (!game || game.status !== GameStatus.OPEN) {
+        if (game?.status === GameStatus.FULL) {
+          throw new ConflictException('Набір на цю гру вже закрито.');
+        }
+        throw new NotFoundException('Гра не відкрита для заявок');
       }
-      throw new NotFoundException('Гра не відкрита для заявок');
-    }
-    if (game.masterId === user.id) {
-      throw new ConflictException('Не можна подати заявку на власну гру');
-    }
+      if (game.masterId === user.id) {
+        throw new ConflictException('Не можна подати заявку на власну гру');
+      }
 
-    const existing = await this.prisma.gameApplication.findUnique({
-      where: { gameId_userId: { gameId, userId: user.id } },
-    });
-
-    if (existing) {
-      if (existing.status === GameApplicationStatus.PENDING) {
+      const existing = await tx.gameApplication.findUnique({
+        where: { gameId_userId: { gameId, userId: user.id } },
+      });
+      if (existing?.status === GameApplicationStatus.PENDING) {
         throw new ConflictException('Ви вже подали заявку на цю гру');
       }
-      if (existing.status === GameApplicationStatus.APPROVED) {
+      if (existing?.status === GameApplicationStatus.APPROVED) {
         throw new ConflictException('Вас уже схвалено для цієї гри');
       }
-      if (
-        existing.status === GameApplicationStatus.CANCELLED ||
-        existing.status === GameApplicationStatus.REJECTED ||
-        existing.status === GameApplicationStatus.REMOVED
-      ) {
-        return this.prisma.gameApplication.update({
-          where: { id: existing.id },
-          data: { status: GameApplicationStatus.PENDING, message: dto.message ?? existing.message },
-          select: { id: true, status: true, message: true, createdAt: true },
-        });
-      }
-      throw new ConflictException('Ви вже подали заявку на цю гру');
-    }
 
-    try {
-      return await this.prisma.gameApplication.create({
-        data: {
-          gameId,
-          userId: user.id,
-          message: dto.message,
-        },
-        select: {
-          id: true,
-          status: true,
-          message: true,
-          createdAt: true,
-        },
+      const select = { id: true, status: true, message: true, createdAt: true } as const;
+      const application = existing
+        ? await tx.gameApplication.update({
+            where: { id: existing.id },
+            data: {
+              status: GameApplicationStatus.PENDING,
+              message: dto.message ?? existing.message,
+            },
+            select,
+          })
+        : await tx.gameApplication.create({
+            data: { gameId, userId: user.id, message: dto.message },
+            select,
+          });
+
+      await this.events.record(tx, {
+        type: GameEventType.APPLICATION_SUBMITTED,
+        game,
+        actor: user,
+        application: { id: application.id, userId: user.id },
+        note: application.message,
+        data: { previousStatus: existing?.status ?? null },
       });
-    } catch {
-      throw new ConflictException('Ви вже подали заявку на цю гру');
-    }
+      return application;
+    });
   }
 
   async updateApplication(
@@ -355,14 +382,12 @@ export class GamesService {
       if (app.userId !== user.id && user.role !== UserRole.ADMIN) {
         throw new ForbiddenException('Ви не можете змінити цю заявку');
       }
-      if (app.status !== GameApplicationStatus.PENDING) {
-        throw new ConflictException('Скасувати можна лише заявку «Очікує рішення»');
-      }
-      return this.prisma.gameApplication.update({
-        where: { id: appId },
-        data: { status: GameApplicationStatus.CANCELLED },
-        select: APPLICATION_SELECT,
-      });
+      return this.changeApplication(gameId, appId, user, {
+        from: GameApplicationStatus.PENDING,
+        to: GameApplicationStatus.CANCELLED,
+        event: GameEventType.APPLICATION_WITHDRAWN,
+        conflict: 'Скасувати можна лише заявку «Очікує рішення»',
+      }).then(({ application }) => application);
     }
 
     if (app.game.masterId !== user.id && user.role !== UserRole.ADMIN) {
@@ -370,57 +395,21 @@ export class GamesService {
     }
 
     if (action === 'reject') {
-      if (app.status !== GameApplicationStatus.PENDING) {
-        throw new ConflictException('Заявку можна відхилити лише у статусі «Очікує рішення».');
-      }
-      return this.prisma.gameApplication.update({
-        where: { id: appId },
-        data: { status: GameApplicationStatus.REJECTED },
-        select: APPLICATION_SELECT,
-      });
+      return this.changeApplication(gameId, appId, user, {
+        from: GameApplicationStatus.PENDING,
+        to: GameApplicationStatus.REJECTED,
+        event: GameEventType.APPLICATION_REJECTED,
+        conflict: 'Заявку можна відхилити лише у статусі «Очікує рішення».',
+      }).then(({ application }) => application);
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      // Спочатку блокуємо гру: усі паралельні схвалення цієї гри виконуються послідовно,
-      // а статус заявки та кількість схвалених читаються вже під блокуванням.
-      await tx.$executeRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`;
-
-      const lockedApp = await tx.gameApplication.findFirst({
-        where: { id: appId, gameId },
-        include: { game: true },
-      });
-      if (!lockedApp) throw new NotFoundException('Заявку не знайдено');
-
-      if (lockedApp.status !== GameApplicationStatus.PENDING) {
-        throw new ConflictException('Заявку можна схвалити лише у статусі «Очікує рішення».');
-      }
-
-      const game = await tx.game.findUnique({ where: { id: gameId } });
-      if (!game) throw new NotFoundException('Гру не знайдено');
-
-      const approvedCount = await this.countApproved(tx, gameId);
-      if (game.maxPlayers && approvedCount >= game.maxPlayers) {
-        throw new ConflictException('У грі вже набрано максимальну кількість гравців.');
-      }
-
-      const updated = await tx.gameApplication.update({
-        where: { id: appId },
-        data: { status: GameApplicationStatus.APPROVED },
-        select: APPLICATION_SELECT,
-      });
-
-      const gameStatus = await this.syncRecruitmentStatus(tx, game);
-      const newApprovedCount = approvedCount + 1;
-
-      return {
-        ...updated,
-        game: {
-          status: gameStatus,
-          approvedCount: newApprovedCount,
-          maxPlayers: game.maxPlayers,
-        },
-      };
+    const { application, game } = await this.changeApplication(gameId, appId, user, {
+      from: GameApplicationStatus.PENDING,
+      to: GameApplicationStatus.APPROVED,
+      event: GameEventType.APPLICATION_APPROVED,
+      conflict: 'Заявку можна схвалити лише у статусі «Очікує рішення».',
     });
+    return { ...application, game };
   }
 
   async removeApplication(gameId: string, appId: string, user: UserPublic) {
@@ -434,36 +423,67 @@ export class GamesService {
       throw new ForbiddenException('Ви не можете керувати цією грою');
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const lockedApp = await tx.gameApplication.findFirst({
-        where: { id: appId, gameId },
-        include: { game: true },
-      });
-      if (!lockedApp) throw new NotFoundException('Заявку не знайдено');
+    const { application, game } = await this.changeApplication(gameId, appId, user, {
+      from: GameApplicationStatus.APPROVED,
+      to: GameApplicationStatus.REMOVED,
+      event: GameEventType.PLAYER_REMOVED,
+      conflict: 'Можна виключити лише схваленого гравця.',
+    });
+    return { ...application, game };
+  }
 
-      if (lockedApp.status !== GameApplicationStatus.APPROVED) {
-        throw new ConflictException('Можна виключити лише схваленого гравця.');
+  /**
+   * Єдиний шлях зміни статусу заявки. Гра блокується першою, тому всі дії з нею йдуть послідовно,
+   * а статус і кількість місць читаються вже під блокуванням: дві одночасні дії дають одну подію.
+   */
+  private async changeApplication(
+    gameId: string,
+    appId: string,
+    user: UserPublic,
+    change: {
+      from: GameApplicationStatus;
+      to: GameApplicationStatus;
+      event: GameEventType;
+      conflict: string;
+    },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const game = await this.lockGame(tx, gameId);
+      const current = await tx.gameApplication.findFirst({ where: { id: appId, gameId } });
+      if (!current) throw new NotFoundException('Заявку не знайдено');
+      if (current.status !== change.from) throw new ConflictException(change.conflict);
+
+      if (
+        change.to === GameApplicationStatus.APPROVED &&
+        game.maxPlayers &&
+        (await this.countApproved(tx, gameId)) >= game.maxPlayers
+      ) {
+        throw new ConflictException('У грі вже набрано максимальну кількість гравців.');
       }
 
-      await tx.$executeRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`;
-
-      const updated = await tx.gameApplication.update({
+      const application = await tx.gameApplication.update({
         where: { id: appId },
-        data: { status: GameApplicationStatus.REMOVED },
+        data: { status: change.to },
         select: APPLICATION_SELECT,
       });
 
-      const game = await tx.game.findUnique({ where: { id: gameId } });
-      if (!game) throw new NotFoundException('Гру не знайдено');
+      const changesPlayers =
+        change.from === GameApplicationStatus.APPROVED || change.to === GameApplicationStatus.APPROVED;
+      const status = changesPlayers ? await this.syncRecruitmentStatus(tx, game) : game.status;
 
-      const gameStatus = await this.syncRecruitmentStatus(tx, game);
-      const approvedCount = await this.countApproved(tx, gameId);
+      await this.events.record(tx, {
+        type: change.event,
+        game,
+        actor: user,
+        application: { id: appId, userId: current.userId },
+        data: { previousStatus: current.status },
+      });
 
       return {
-        ...updated,
+        application,
         game: {
-          status: gameStatus,
-          approvedCount,
+          status,
+          approvedCount: await this.countApproved(tx, gameId),
           maxPlayers: game.maxPlayers,
         },
       };
@@ -598,6 +618,17 @@ export class GamesService {
     });
     const { _count, ...rest } = updated;
     return { ...rest, approvedCount: _count.applications, upload: saved };
+  }
+
+  private async findAndLockGame(tx: Prisma.TransactionClient, id: string) {
+    await tx.$executeRaw`SELECT id FROM "Game" WHERE id = ${id} FOR UPDATE`;
+    return tx.game.findUnique({ where: { id } });
+  }
+
+  private async lockGame(tx: Prisma.TransactionClient, id: string) {
+    const game = await this.findAndLockGame(tx, id);
+    if (!game) throw new NotFoundException('Гру не знайдено');
+    return game;
   }
 
   private async countApproved(tx: Prisma.TransactionClient, gameId: string) {

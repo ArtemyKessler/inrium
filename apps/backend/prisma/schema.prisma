@@ -66,6 +66,25 @@ enum GameApplicationStatus {
   REMOVED
 }
 
+/// Події гри та заявок. Перенесення й скасування гри не мають applicationId.
+enum GameEventType {
+  APPLICATION_SUBMITTED
+  APPLICATION_APPROVED
+  APPLICATION_REJECTED
+  APPLICATION_WITHDRAWN
+  PLAYER_REMOVED
+  APPLICATION_CLOSED
+  GAME_RESCHEDULED
+  GAME_CANCELLED
+}
+
+enum GameEventActorRole {
+  PLAYER
+  MASTER
+  ADMIN
+  SYSTEM
+}
+
 enum BookmarkTargetType {
   CONTENT
   HELP
@@ -101,6 +120,8 @@ model User {
   bookmarks    Bookmark[]
   gamesMastered Game[]              @relation("GameMaster")
   gameApplications GameApplication[]
+  gameEvents       GameEvent[]
+  notifications    Notification[]
 
   @@index([role])
   @@index([status])
@@ -316,6 +337,7 @@ model Game {
   gameSystem   GameSystem? @relation(fields: [gameSystemId], references: [id], onDelete: SetNull)
 
   applications GameApplication[]
+  events       GameEvent[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -335,6 +357,8 @@ model GameApplication {
   status  GameApplicationStatus   @default(PENDING)
   message String?
 
+  events GameEvent[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -342,6 +366,48 @@ model GameApplication {
   @@index([gameId])
   @@index([userId])
   @@index([status])
+}
+
+/// Журнал рішень: рядки лише додаються, у тій самій транзакції, що й сама дія.
+model GameEvent {
+  id            String             @id @default(cuid())
+  gameId        String
+  game          Game               @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  applicationId String?
+  application   GameApplication?   @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  type          GameEventType
+  actorId       String?
+  actor         User?              @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorRole     GameEventActorRole
+  /// Повідомлення гравця або причина майстра.
+  note          String?
+  /// previousStatus — для заявок; previousStartsAt/startsAt (UTC) — для перенесення.
+  data          Json?
+
+  notifications Notification[]
+
+  createdAt DateTime @default(now())
+
+  @@index([gameId, createdAt])
+  @@index([applicationId, createdAt])
+  @@index([actorId])
+}
+
+/// Сповіщення на сайті. Отримувачі фіксуються в момент події: пізніше склад гри може змінитися.
+model Notification {
+  id          String    @id @default(cuid())
+  recipientId String
+  recipient   User      @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  eventId     String
+  event       GameEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Назва гри на момент події.
+  gameTitle   String
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([eventId, recipientId])
+  @@index([recipientId, createdAt])
+  @@index([recipientId, readAt])
 }
 
 // ─── Game Systems ──────────────────────────────────────────────────────────────

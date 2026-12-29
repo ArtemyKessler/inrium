@@ -26,6 +26,7 @@ import { HomeBlocksModule } from './modules/home-blocks/home-blocks.module';
 import { HomeModule } from './modules/home/home.module';
 import { SiteAppearanceModule } from './modules/site-appearance/site-appearance.module';
 import { EmailModule } from './modules/email/email.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { SystemsModule } from './modules/systems/systems.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { UsersModule } from './modules/users/users.module';
@@ -67,6 +68,7 @@ import { PrismaModule } from './prisma/prisma.module';
     UsersModule,
     BookmarksModule,
     GamesModule,
+    NotificationsModule,
     HomeBlocksModule,
     HomeBannerModule,
     SiteAppearanceModule,
