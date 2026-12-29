@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatKyivDateTime } from '@inrium/shared';
+import { formatKyivDate, formatKyivDateTime } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import VisitorTime from '@/components/VisitorTime';
@@ -217,7 +217,7 @@ export default function ProfilePageClient() {
 
   const avatarSrc = resolveMediaUrl(user.avatarUrl);
   const joinedDate = user.createdAt
-    ? new Date(user.createdAt).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? formatKyivDate(user.createdAt)
     : '—';
 
   return (

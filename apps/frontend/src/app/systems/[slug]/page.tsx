@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { formatKyivDate } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiGetSystemBySlug, resolveAbsoluteMediaUrl, resolveMediaUrl } from '@/lib/api';
@@ -98,7 +99,7 @@ export default async function SystemDetailPage({ params }: Props) {
               </span>
             )}
             <span style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 0' }}>
-              {system.publishedAt ? new Date(system.publishedAt).toLocaleDateString('uk-UA', { year: 'numeric', month: 'long', day: 'numeric' }) : ''}
+              {formatKyivDate(system.publishedAt)}
             </span>
           </div>
 

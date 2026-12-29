@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { formatKyivDate } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import FilterBar from '@/components/FilterBar';
@@ -15,11 +16,6 @@ export const metadata: Metadata = {
   description: 'Огляди, гайди та статті про настільні рольові ігри',
   openGraph: { title: 'Статті — INRIUM', description: 'Огляди, гайди та статті про настільні рольові ігри', type: 'website' },
 };
-
-function formatDate(d: string | null) {
-  if (!d) return '';
-  return new Date(d).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
-}
 
 function ArticleCard({ item }: { item: ContentItem }) {
   return (
@@ -53,7 +49,7 @@ function ArticleCard({ item }: { item: ContentItem }) {
           </div>
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{formatDate(item.publishedAt ?? item.createdAt)}</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{formatKyivDate(item.publishedAt ?? item.createdAt)}</span>
         </div>
         </div>
       </article>

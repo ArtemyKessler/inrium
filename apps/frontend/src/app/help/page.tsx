@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { formatKyivDate } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import FilterBar from '@/components/FilterBar';
@@ -17,11 +18,6 @@ export const metadata: Metadata = {
     type: 'website',
   },
 };
-
-function formatDate(d: string | null) {
-  if (!d) return '';
-  return new Date(d).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
-}
 
 function HelpCard({ item }: { item: ContentItem }) {
   return (
@@ -41,7 +37,7 @@ function HelpCard({ item }: { item: ContentItem }) {
               <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-text)' }}>★ Рекомендовано</span>
             )}
             <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>
-              {formatDate(item.publishedAt ?? item.createdAt)}
+              {formatKyivDate(item.publishedAt ?? item.createdAt)}
             </span>
           </div>
           <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', marginBottom: 5, lineHeight: 1.35 }}>{item.title}</h2>

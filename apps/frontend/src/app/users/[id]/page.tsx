@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { formatKyivDate } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { apiGetPublicUser, resolveMediaUrl } from '@/lib/api';
@@ -66,7 +67,7 @@ export default async function PublicUserPage({ params }: Props) {
           <p style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-dim)', margin: 0 }}>{user.bio}</p>
         )}
         <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 24 }}>
-          На платформі з {new Date(user.createdAt).toLocaleDateString('uk-UA')}
+          На платформі з {formatKyivDate(user.createdAt, '2-digit')}
         </p>
       </main>
       <Footer />
