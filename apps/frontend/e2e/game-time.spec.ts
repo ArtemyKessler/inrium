@@ -33,7 +33,7 @@ test('19:00 у формі — це 19:00 за Києвом на всіх сто�
   await expect(page.locator('.home-card--game', { hasText: title })).toContainText(KYIV_TIME);
 
   await page.goto('/games');
-  const card = page.getByRole('link', { name: title });
+  const card = page.locator('a[href^="/games/"]', { hasText: title });
   await expect(card).toContainText(KYIV_TIME);
   await card.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
@@ -56,6 +56,6 @@ test('19:00 у формі — це 19:00 за Києвом на всіх сто�
   await page.locator('button[type=submit]').click();
   await expect(page).toHaveURL(/\/my\/games$/);
   await page.goto('/games');
-  await expect(page.getByRole('link', { name: title })).toContainText('Дата уточнюється');
+  await expect(card).toContainText('Дата уточнюється');
   expect(errors).toEqual([]);
 });
