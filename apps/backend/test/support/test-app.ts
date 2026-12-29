@@ -1,5 +1,6 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { PrismaClient } from '@prisma/client';
+import * as classTransformer from 'class-transformer';
 import { applyTestEnv } from './env';
 import { MailOutbox } from './mail-outbox';
 import { TestClient } from './test-client';
@@ -22,6 +23,9 @@ export interface TestContext {
 export async function createTestApp(envOverrides: Record<string, string> = {}): Promise<TestContext> {
   applyTestEnv(envOverrides);
   let ctx: TestContext | undefined;
+  // ValidationPipe ліниво підвантажує class-transformer уже ПІСЛЯ виходу з isolateModules, тобто з іншого
+  // registry, ніж DTO, — і @Transform/@Type мовчки не діють. Спільний екземпляр повертає поведінку runtime.
+  jest.doMock('class-transformer', () => classTransformer);
   await new Promise<void>((resolve, reject) => {
     jest.isolateModules(() => {
       // Усі Nest-пакети мають завантажуватись в одному (ізольованому) registry.

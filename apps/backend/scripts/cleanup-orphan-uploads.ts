@@ -32,7 +32,7 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient();
 
   try {
-    const [users, content, games, systems, kits, communities, blocks] = await Promise.all([
+    const [users, content, games, systems, kits, communities, blocks, banners, slides, appearance] = await Promise.all([
       prisma.user.findMany({ select: { avatarUrl: true } }),
       prisma.contentItem.findMany({ select: { coverImageUrl: true, content: true, excerpt: true } }),
       prisma.game.findMany({ select: { coverImageUrl: true, description: true } }),
@@ -40,9 +40,12 @@ async function main(): Promise<void> {
       prisma.kit.findMany({ select: { imageUrl: true } }),
       prisma.community.findMany({ select: { coverImageUrl: true } }),
       prisma.homePageBlock.findMany(),
+      prisma.homeBanner.findMany({ select: { imageUrl: true, mobileImageUrl: true } }),
+      prisma.homeBannerSlide.findMany({ select: { draftDocument: true, publishedDocument: true } }),
+      prisma.siteAppearance.findMany({ select: { sideBackgroundImageUrl: true } }),
     ]);
 
-    const corpus = JSON.stringify({ users, content, games, systems, kits, communities, blocks });
+    const corpus = JSON.stringify({ users, content, games, systems, kits, communities, blocks, banners, slides, appearance });
     const cutoff = Date.now() - minAgeDays * 24 * 60 * 60 * 1000;
 
     let total = 0;

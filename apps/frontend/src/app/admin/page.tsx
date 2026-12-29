@@ -19,16 +19,16 @@ interface StatCard {
 function buildStatCards(stats: AdminStats | null): StatCard[] {
   const fmt = (n: number | undefined | null) => (typeof n === 'number' ? String(n) : '—');
   const cards: StatCard[] = [
-    { label: 'Матеріалів', value: fmt(stats?.content.total), icon: '📄', color: '#a78bfa' },
-    { label: 'Новин', value: fmt(stats?.content.news), icon: '📰', color: '#f59e0b' },
-    { label: 'Статей', value: fmt(stats?.content.articles), icon: '✍️', color: '#ec4899' },
+    { label: 'Матеріалів', value: fmt(stats?.content.total), icon: '📄', color: 'var(--accent-text)' },
+    { label: 'Новин', value: fmt(stats?.content.news), icon: '📰', color: 'var(--accent-text)' },
+    { label: 'Статей', value: fmt(stats?.content.articles), icon: '✍️', color: 'var(--accent-text)' },
     { label: 'Чернеток', value: fmt(stats?.content.drafts), icon: '📝', color: '#60a5fa' },
     { label: 'Ігрових систем', value: fmt(stats?.systems), icon: '🎲', color: '#34d399' },
     { label: 'Ігор', value: fmt(stats?.games), icon: '🗓️', color: '#f472b6' },
   ];
   // Кількість акаунтів бачить лише адміністратор.
   if (stats?.users) {
-    cards.push({ label: 'Користувачів', value: fmt(stats.users.total), icon: '👥', color: '#10b981' });
+    cards.push({ label: 'Користувачів', value: fmt(stats.users.total), icon: '👥', color: 'var(--success)' });
   }
   return cards;
 }
@@ -39,6 +39,8 @@ const QUICK_LINKS = [
   { label: 'Користувачі', desc: 'Ролі та акаунти', href: '/admin/users', icon: '👤', soon: false },
   { label: 'Спільноти', desc: 'Керування спільнотами', href: '/admin/communities', icon: '👥', soon: false },
   { label: 'Головна сторінка', desc: 'Блоки та виділений контент', href: '/admin/home-blocks', icon: '🏠', soon: false },
+  { label: 'Банер головної', desc: 'Візуальний конструктор слайдів', href: '/admin/home-banner', icon: '🖼️', soon: false },
+  { label: 'Оформлення сайту', desc: 'Фон бічних смуг навколо вмісту', href: '/admin/appearance', icon: '🎨', soon: false },
 ];
 
 // Розділи, доступні лише ADMIN (редактору не показуємо посилання, що ведуть на Доступ заборонено).
@@ -83,7 +85,7 @@ function AdminDashboardContent() {
                 style={{
                   fontSize: 11,
                   fontWeight: 700,
-                  color: '#f59e0b',
+                  color: 'var(--accent-text)',
                   background: 'rgba(245,158,11,0.12)',
                   border: '1px solid rgba(245,158,11,0.25)',
                   padding: '2px 10px',
@@ -131,7 +133,7 @@ function AdminDashboardContent() {
             ))}
           </div>
           {statsError && (
-            <p role="alert" style={{ fontSize: 12, color: '#f87171', margin: '-20px 0 32px' }}>
+            <p role="alert" style={{ fontSize: 12, color: 'var(--danger)', margin: '-20px 0 32px' }}>
               Не вдалося завантажити статистику. Спробуйте оновити сторінку.
             </p>
           )}
@@ -206,10 +208,10 @@ function AdminDashboardContent() {
               lineHeight: 1.6,
             }}
           >
-            <strong style={{ color: '#10b981' }}>✓ CMS активна.</strong>{' '}
+            <strong style={{ color: 'var(--success)' }}>✓ CMS активна.</strong>{' '}
             Управляйте{' '}
-            <Link href="/admin/content" style={{ color: '#10b981', textDecoration: 'underline' }}>контентом</Link> та{' '}
-            <Link href="/admin/systems" style={{ color: '#a78bfa', textDecoration: 'underline' }}>ігровими системами</Link> через адмін-панель.
+            <Link href="/admin/content" style={{ color: 'var(--success)', textDecoration: 'underline' }}>контентом</Link> та{' '}
+            <Link href="/admin/systems" style={{ color: 'var(--accent-text)', textDecoration: 'underline' }}>ігровими системами</Link> через адмін-панель.
           </div>
         </div>
       </main>

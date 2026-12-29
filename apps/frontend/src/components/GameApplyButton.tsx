@@ -56,7 +56,7 @@ export default function GameApplyButton({ gameId, gameSlug, gameStatus, masterId
     return (
       <p style={{ fontSize: 14, color: 'var(--text-muted)' }}>
         Ви — майстер цієї гри.{' '}
-        <Link href={`/my/games/${gameId}/applications`} style={{ color: '#10b981' }}>Переглянути заявки →</Link>
+        <Link href={`/my/games/${gameId}/applications`} style={{ color: 'var(--success)' }}>Переглянути заявки →</Link>
       </p>
     );
   }
@@ -118,7 +118,7 @@ export default function GameApplyButton({ gameId, gameSlug, gameStatus, masterId
             {loading ? 'Скасування…' : 'Скасувати заявку'}
           </button>
         )}
-        {error && <p style={{ color: '#ef4444', fontSize: 13, marginTop: 8 }}>{error}</p>}
+        {error && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 8 }}>{error}</p>}
       </div>
     );
   }
@@ -151,7 +151,7 @@ export default function GameApplyButton({ gameId, gameSlug, gameStatus, masterId
       >
         {loading ? 'Надсилання…' : user ? 'Подати заявку' : 'Увійти, щоб подати заявку'}
       </button>
-      {error && <p style={{ color: '#ef4444', fontSize: 13, marginTop: 8 }}>{error}</p>}
+      {error && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 8 }}>{error}</p>}
     </div>
   );
 }

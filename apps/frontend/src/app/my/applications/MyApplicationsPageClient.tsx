@@ -37,7 +37,7 @@ export default function MyApplicationsPageClient() {
         <p style={{ color: 'var(--text-dim)', fontSize: 14, marginBottom: 24 }}>Ігрові сесії, на які ви подали заявку</p>
 
         {error && (
-          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: '#ef4444' }}>
+          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: 'var(--danger)' }}>
             {error}
           </div>
         )}
@@ -47,7 +47,7 @@ export default function MyApplicationsPageClient() {
         ) : applications.length === 0 ? (
           <p style={{ color: 'var(--text-dim)' }}>
             Ви ще не подавали заявок. Перегляньте{' '}
-            <Link href="/games" style={{ color: '#10b981' }}>відкриті ігри</Link>.
+            <Link href="/games" style={{ color: 'var(--success)' }}>відкриті ігри</Link>.
           </p>
         ) : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>

@@ -70,8 +70,20 @@ function AdminHomeBlocksContent() {
           </p>
         </div>
 
+        <Link
+          href="/admin/home-banner"
+          className="card-hover"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 12, padding: '16px 20px', background: 'var(--bg-card)', border: '1px solid var(--border-bright)', borderRadius: 10, textDecoration: 'none' }}
+        >
+          <div>
+            <div style={{ fontWeight: 700, color: 'var(--text)' }}>Банер головної</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Конструктор слайдів, чернетки й публікація</div>
+          </div>
+          <span style={{ fontSize: 13, color: 'var(--text)', whiteSpace: 'nowrap' }}>Редагувати →</span>
+        </Link>
+
         {error && (
-          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: '#ef4444' }}>
+          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: 'var(--danger)' }}>
             {error}
           </div>
         )}
@@ -88,7 +100,7 @@ function AdminHomeBlocksContent() {
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {blocks.filter((block) => block.type !== 'KITS').map((block) => (
+            {blocks.filter((block) => block.type !== 'KITS' && block.type !== 'HERO').map((block) => (
               <div
                 key={block.id}
                 style={{

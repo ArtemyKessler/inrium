@@ -82,7 +82,7 @@ export default function PrivacyPage() {
         <p>
           {CONTACTS.privacyEmail ? (
             <>
-              Електронна пошта: <a href={`mailto:${CONTACTS.privacyEmail}`} style={{ color: '#f7971f' }}>{CONTACTS.privacyEmail}</a>
+              Електронна пошта: <a href={`mailto:${CONTACTS.privacyEmail}`} style={{ color: 'var(--accent-text)' }}>{CONTACTS.privacyEmail}</a>
             </>
           ) : (
             <em>Адреса ще не вказана (власнику потрібно задати NEXT_PUBLIC_PRIVACY_EMAIL або NEXT_PUBLIC_CONTACT_EMAIL).</em>

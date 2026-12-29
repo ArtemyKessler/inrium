@@ -17,8 +17,10 @@ import { ContentModule } from './modules/content/content.module';
 import { GamesModule } from './modules/games/games.module';
 import { HealthModule } from './modules/health/health.module';
 import { HelpModule } from './modules/help/help.module';
+import { HomeBannerModule } from './modules/home-banner/home-banner.module';
 import { HomeBlocksModule } from './modules/home-blocks/home-blocks.module';
 import { HomeModule } from './modules/home/home.module';
+import { SiteAppearanceModule } from './modules/site-appearance/site-appearance.module';
 import { EmailModule } from './modules/email/email.module';
 import { SystemsModule } from './modules/systems/systems.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
@@ -62,6 +64,8 @@ import { PrismaModule } from './prisma/prisma.module';
     BookmarksModule,
     GamesModule,
     HomeBlocksModule,
+    HomeBannerModule,
+    SiteAppearanceModule,
     CommunitiesModule,
     AdminModule,
   ],

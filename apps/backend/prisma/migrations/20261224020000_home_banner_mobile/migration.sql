@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "HomeBanner" ADD COLUMN     "mobileCoverPositionX" DOUBLE PRECISION NOT NULL DEFAULT 0.5,
+ADD COLUMN     "mobileCoverPositionY" DOUBLE PRECISION NOT NULL DEFAULT 0.5,
+ADD COLUMN     "mobileCoverScale" DOUBLE PRECISION NOT NULL DEFAULT 1,
+ADD COLUMN     "mobileImageUrl" TEXT;

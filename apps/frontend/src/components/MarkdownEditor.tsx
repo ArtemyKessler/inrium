@@ -220,7 +220,7 @@ const S = {
     border: '1px solid rgba(239,68,68,0.25)',
     borderRadius: 6,
     fontSize: 12,
-    color: '#ef4444',
+    color: 'var(--danger)',
   },
   cheatToggle: {
     fontSize: 11,
@@ -235,8 +235,8 @@ const S = {
   cheatSheet: {
     marginTop: 8,
     padding: '12px 16px',
-    background: 'rgba(139,92,246,0.05)',
-    border: '1px solid rgba(139,92,246,0.15)',
+    background: 'rgba(255,218,85,0.1)',
+    border: '1px solid rgba(255,218,85,0.16)',
     borderRadius: 8,
     fontSize: 12,
     color: 'var(--text-muted)',

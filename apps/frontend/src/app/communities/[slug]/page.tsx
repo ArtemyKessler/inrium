@@ -39,7 +39,7 @@ export default async function CommunityDetailPage({ params }: Props) {
     <>
       <Header />
       <main style={{ maxWidth: 720, margin: '0 auto', padding: '40px 24px 80px' }}>
-        <Link href="/communities" style={{ color: '#f7971f', fontSize: 13, textDecoration: 'none' }}>← Усі спільноти</Link>
+        <Link href="/communities" style={{ color: 'var(--accent-text)', fontSize: 13, textDecoration: 'none' }}>← Усі спільноти</Link>
 
         {coverSrc ? (
           <CoverImage
@@ -58,7 +58,7 @@ export default async function CommunityDetailPage({ params }: Props) {
               marginTop: 16,
               marginBottom: 20,
               borderRadius: 12,
-              background: 'linear-gradient(135deg, rgba(167,139,250,0.15) 0%, rgba(16,185,129,0.08) 100%)',
+              background: 'linear-gradient(135deg, rgba(255,218,85,0.16) 0%, rgba(16,185,129,0.08) 100%)',
               border: '1px solid var(--border)',
               display: 'flex',
               alignItems: 'center',

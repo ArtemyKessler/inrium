@@ -12,7 +12,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 const TYPE_COLOR: Record<string, string> = {
-  content: '#a78bfa',
+  content: 'var(--accent-text)',
   help: '#f7971f',
   system: '#22d3ee',
 };
@@ -23,7 +23,7 @@ const SUBTYPE_LABEL: Record<string, string> = {
 };
 
 function ResultCard({ result }: { result: SearchResult }) {
-  const color = TYPE_COLOR[result.type] ?? '#a78bfa';
+  const color = TYPE_COLOR[result.type] ?? 'var(--accent-text)';
   const typeLabel = result.subtype
     ? (SUBTYPE_LABEL[result.subtype] ?? result.subtype)
     : (TYPE_LABEL[result.type] ?? result.type);
@@ -114,10 +114,10 @@ function SearchContent() {
           onChange={(e) => setInput(e.target.value)}
           placeholder="Введи запит, наприклад: dnd, pathfinder, стартовий…"
           style={{ flex: 1, background: 'var(--bg-card)', border: '2px solid var(--border-bright)', borderRadius: 10, color: 'var(--text)', fontSize: 16, padding: '12px 18px', outline: 'none' }}
-          onFocus={(e) => { (e.target as HTMLInputElement).style.borderColor = '#a78bfa'; }}
+          onFocus={(e) => { (e.target as HTMLInputElement).style.borderColor = 'var(--accent-text)'; }}
           onBlur={(e) => { (e.target as HTMLInputElement).style.borderColor = 'var(--border-bright)'; }}
         />
-        <button type="submit" style={{ padding: '12px 24px', borderRadius: 10, background: '#a78bfa', color: '#fff', fontWeight: 700, fontSize: 15, border: 'none', cursor: 'pointer', flexShrink: 0 }}>
+        <button type="submit" style={{ padding: '12px 24px', borderRadius: 10, background: 'var(--accent-solid)', color: 'var(--accent-on)', fontWeight: 700, fontSize: 15, border: 'none', cursor: 'pointer', flexShrink: 0 }}>
           Шукати
         </button>
         {query && (
@@ -131,7 +131,7 @@ function SearchContent() {
       {loading && <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--text-muted)' }}>Шукаємо…</div>}
 
       {error && (
-        <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, color: '#ef4444', fontSize: 13, marginBottom: 20 }}>
+        <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, color: 'var(--danger)', fontSize: 13, marginBottom: 20 }}>
           {error}
         </div>
       )}
@@ -152,8 +152,8 @@ function SearchContent() {
 
           {grouped.content.length > 0 && (
             <section style={{ marginBottom: 32 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#a78bfa', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ width: 3, height: 14, background: '#a78bfa', borderRadius: 2, display: 'inline-block' }} />
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-text)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ width: 3, height: 14, background: 'var(--accent-text)', borderRadius: 2, display: 'inline-block' }} />
                 Матеріали · {grouped.content.length}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -164,7 +164,7 @@ function SearchContent() {
 
           {grouped.help.length > 0 && (
             <section style={{ marginBottom: 32 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#f7971f', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-text)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ width: 3, height: 14, background: '#f7971f', borderRadius: 2, display: 'inline-block' }} />
                 Довідка · {grouped.help.length}
               </div>
@@ -176,7 +176,7 @@ function SearchContent() {
 
           {grouped.system.length > 0 && (
             <section style={{ marginBottom: 32 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#22d3ee', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-text)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ width: 3, height: 14, background: '#22d3ee', borderRadius: 2, display: 'inline-block' }} />
                 Ігрові системи · {grouped.system.length}
               </div>

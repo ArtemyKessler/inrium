@@ -15,7 +15,6 @@ export default function Pagination({
   totalPages,
   hasNextPage,
   hasPrevPage,
-  accentColor = '#a78bfa',
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -77,9 +76,9 @@ export default function Pagination({
             onClick={() => goToPage(p as number)}
             style={{
               ...btnBase,
-              background: p === page ? accentColor : 'var(--bg-card)',
-              color: p === page ? '#fff' : 'var(--text-dim)',
-              border: `1px solid ${p === page ? accentColor : 'var(--border)'}`,
+              background: p === page ? 'var(--accent-solid)' : 'var(--bg-card)',
+              color: p === page ? 'var(--accent-on)' : 'var(--text-dim)',
+              border: `1px solid ${p === page ? 'var(--accent-solid)' : 'var(--border)'}`,
             }}
           >
             {p}

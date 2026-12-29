@@ -19,6 +19,7 @@ interface CoverImageProps {
   radius?: number | string;
   style?: React.CSSProperties;
   className?: string;
+  loading?: 'lazy' | 'eager';
 }
 
 export default function CoverImage({
@@ -30,6 +31,7 @@ export default function CoverImage({
   radius = 0,
   style,
   className,
+  loading,
 }: CoverImageProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -88,6 +90,8 @@ export default function CoverImage({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}
+        // loading має стояти перед src: інакше React почне завантаження ще до lazy
+        loading={loading}
         src={src}
         alt={alt}
         draggable={false}

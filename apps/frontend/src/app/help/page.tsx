@@ -35,12 +35,12 @@ function HelpCard({ item }: { item: ContentItem }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             {item.category && (
-              <span style={{ fontSize: 11, fontWeight: 600, color: '#f7971f', background: 'rgba(247,151,31,0.1)', border: '1px solid rgba(247,151,31,0.2)', padding: '2px 8px', borderRadius: 12 }}>
+              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-text)', background: 'rgba(247,151,31,0.1)', border: '1px solid rgba(247,151,31,0.2)', padding: '2px 8px', borderRadius: 12 }}>
                 {item.category.name}
               </span>
             )}
             {item.isFeatured && (
-              <span style={{ fontSize: 11, fontWeight: 600, color: '#a78bfa' }}>★ Рекомендовано</span>
+              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-text)' }}>★ Рекомендовано</span>
             )}
             <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>
               {formatDate(item.publishedAt ?? item.createdAt)}
@@ -51,7 +51,7 @@ function HelpCard({ item }: { item: ContentItem }) {
             <p className="line-clamp-2" style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.6, margin: 0 }}>{item.excerpt}</p>
           )}
         </div>
-        <span style={{ color: '#f7971f', fontSize: 16, flexShrink: 0, marginTop: 2 }}>→</span>
+        <span style={{ color: 'var(--accent-text)', fontSize: 16, flexShrink: 0, marginTop: 2 }}>→</span>
       </article>
     </Link>
   );
@@ -123,7 +123,7 @@ export default async function HelpPage({ searchParams }: Props) {
           {/* Featured items */}
           {featured.length > 0 && !search && !category && (
             <div style={{ marginBottom: 32 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#f7971f', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-text)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ width: 3, height: 14, background: '#f7971f', borderRadius: 2, display: 'inline-block' }} />
                 Рекомендовано
               </div>
@@ -153,7 +153,7 @@ export default async function HelpPage({ searchParams }: Props) {
               <div style={{ fontSize: 48, marginBottom: 16 }}>📭</div>
               <p style={{ marginBottom: 12 }}>{search || category ? 'Нічого не знайдено за фільтрами' : 'Матеріали довідки поки не додані'}</p>
               {(search || category) && (
-                <Link href="/help" style={{ fontSize: 13, color: '#f7971f', textDecoration: 'none' }}>← Скинути фільтри</Link>
+                <Link href="/help" style={{ fontSize: 13, color: 'var(--accent-text)', textDecoration: 'none' }}>← Скинути фільтри</Link>
               )}
             </div>
           )}

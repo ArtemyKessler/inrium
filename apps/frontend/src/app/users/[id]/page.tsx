@@ -62,7 +62,7 @@ export default async function PublicUserPage({ params }: Props) {
           </div>
           <div>
             <h1 style={{ fontSize: 28, fontWeight: 800, margin: '0 0 6px' }}>{user.displayName}</h1>
-            <p style={{ margin: 0, color: '#f7971f', fontSize: 14 }}>{roleLabel(user.role)}</p>
+            <p style={{ margin: 0, color: 'var(--accent-text)', fontSize: 14 }}>{roleLabel(user.role)}</p>
           </div>
         </div>
         {user.bio && (

@@ -126,20 +126,20 @@ export default function GameApplicationsPageClient({ gameId }: Props) {
               {recruitmentStatusLabel(game.status)} · {formatGameDate(game.startsAt)}
               {game.maxPlayers != null && ` · ${game.approvedCount}/${game.maxPlayers} гравців`}
             </p>
-            <Link href={`/games/${game.slug}`} style={{ fontSize: 13, color: '#10b981', textDecoration: 'none' }}>
+            <Link href={`/games/${game.slug}`} style={{ fontSize: 13, color: 'var(--success)', textDecoration: 'none' }}>
               Публічна сторінка →
             </Link>
           </div>
         )}
 
         {error && (
-          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: '#ef4444' }}>
+          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: 'var(--danger)' }}>
             {error}
           </div>
         )}
 
         {success && (
-          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 8, fontSize: 13, color: '#10b981' }}>
+          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 8, fontSize: 13, color: 'var(--success)' }}>
             {success}
           </div>
         )}
@@ -187,7 +187,7 @@ export default function GameApplicationsPageClient({ gameId }: Props) {
                         </button>
                         <button type="button" disabled={actingId === app.id} onClick={() => void handleAction(app.id, 'reject')} style={{
                           padding: '8px 14px', borderRadius: 8, border: '1px solid rgba(239,68,68,0.4)', background: 'transparent',
-                          color: '#f87171', fontSize: 13, cursor: actingId === app.id ? 'wait' : 'pointer',
+                          color: 'var(--danger)', fontSize: 13, cursor: actingId === app.id ? 'wait' : 'pointer',
                         }}>
                           Відхилити
                         </button>

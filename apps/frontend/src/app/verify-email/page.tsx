@@ -35,7 +35,7 @@ function VerifyEmailContent() {
       {status === 'success' && (
         <>
           <SuccessBox>{message}</SuccessBox>
-          <Link href="/login" style={{ color: 'var(--accent)', fontSize: 14, textDecoration: 'none' }}>Увійти →</Link>
+          <Link href="/login" style={{ color: 'var(--accent-text)', fontSize: 14, textDecoration: 'none' }}>Увійти →</Link>
         </>
       )}
       {status === 'error' && (
@@ -61,7 +61,7 @@ function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg)', padding: 24 }}>
       <Link href="/" style={{ textDecoration: 'none', marginBottom: 32 }}>
-        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--accent)', textTransform: 'uppercase' }}>INRIUM</span>
+        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--accent-text)', textTransform: 'uppercase' }}>INRIUM</span>
       </Link>
       <div style={{ width: '100%', maxWidth: 420, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: '36px 32px' }}>
         {children}
@@ -81,7 +81,7 @@ function AuthCard({ title, children }: { title: string; children: React.ReactNod
 
 function SuccessBox({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ padding: '12px 14px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 8, fontSize: 14, color: '#10b981', marginBottom: 16 }}>
+    <div style={{ padding: '12px 14px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 8, fontSize: 14, color: 'var(--success)', marginBottom: 16 }}>
       {children}
     </div>
   );
@@ -89,7 +89,7 @@ function SuccessBox({ children }: { children: React.ReactNode }) {
 
 function ErrorBox({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ padding: '12px 14px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, fontSize: 14, color: '#f87171', marginBottom: 16 }}>
+    <div style={{ padding: '12px 14px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, fontSize: 14, color: 'var(--danger)', marginBottom: 16 }}>
       {children}
     </div>
   );

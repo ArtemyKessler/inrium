@@ -44,7 +44,7 @@ function EditCommunityLoader() {
     return (
       <AdminRouteShell requirement="ADMIN">
         <div style={{ maxWidth: 600, margin: '80px auto', padding: 24, textAlign: 'center' }}>
-          <p style={{ color: '#ef4444', marginBottom: 16 }}>{error || 'Спільноту не знайдено.'}</p>
+          <p style={{ color: 'var(--danger)', marginBottom: 16 }}>{error || 'Спільноту не знайдено.'}</p>
           <button
             type="button"
             onClick={() => router.push('/admin/communities')}

@@ -67,7 +67,7 @@ export default function ProtectedRouteShell({
             </p>
             <Link
               href="/"
-              style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, fontSize: 14 }}
+              style={{ color: 'var(--accent-text)', textDecoration: 'none', fontWeight: 600, fontSize: 14 }}
             >
               ← На головну
             </Link>

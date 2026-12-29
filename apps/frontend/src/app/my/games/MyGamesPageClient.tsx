@@ -61,7 +61,7 @@ export default function MyGamesPageClient() {
         </div>
 
         {error && (
-          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: '#ef4444' }}>
+          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: 'var(--danger)' }}>
             {error}
           </div>
         )}
@@ -71,7 +71,7 @@ export default function MyGamesPageClient() {
         ) : games.length === 0 ? (
           <div style={{ padding: 40, textAlign: 'center', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12 }}>
             <p style={{ color: 'var(--text-dim)', marginBottom: 16 }}>У вас ще немає ігор. Створіть першу сесію для гравців.</p>
-            <Link href="/my/games/new" style={{ color: '#10b981', fontWeight: 600 }}>Створити гру →</Link>
+            <Link href="/my/games/new" style={{ color: 'var(--success)', fontWeight: 600 }}>Створити гру →</Link>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -85,7 +85,7 @@ export default function MyGamesPageClient() {
                     <Link href={`/games/${game.slug}`} style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', textDecoration: 'none' }}>
                       {game.title}
                     </Link>
-                    <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 12, background: 'rgba(16,185,129,0.12)', color: '#10b981' }}>
+                    <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 12, background: 'rgba(16,185,129,0.12)', color: 'var(--success)' }}>
                       {GAME_STATUS_LABEL[game.status] ?? game.status}
                     </span>
                   </div>
@@ -93,7 +93,7 @@ export default function MyGamesPageClient() {
                     {formatGameDate(game.startsAt)}
                     {game.maxPlayers != null && ` · ${game.approvedCount}/${game.maxPlayers} гравців`}
                     {game.pendingApplicationCount > 0 && (
-                      <span style={{ color: '#f59e0b' }}> · {game.pendingApplicationCount} нових заявок</span>
+                      <span style={{ color: 'var(--accent-text)' }}> · {game.pendingApplicationCount} нових заявок</span>
                     )}
                   </p>
                 </div>
@@ -112,7 +112,7 @@ export default function MyGamesPageClient() {
                   </Link>
                   <button type="button" disabled={deletingId === game.id} onClick={() => void handleDelete(game.id, game.title)} style={{
                     padding: '8px 14px', borderRadius: 8, border: '1px solid rgba(239,68,68,0.3)',
-                    background: 'transparent', color: '#f87171', fontSize: 13, cursor: deletingId === game.id ? 'wait' : 'pointer',
+                    background: 'transparent', color: 'var(--danger)', fontSize: 13, cursor: deletingId === game.id ? 'wait' : 'pointer',
                   }}>
                     {deletingId === game.id ? '…' : 'Видалити'}
                   </button>

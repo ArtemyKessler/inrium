@@ -117,7 +117,7 @@ function CommunityFormInner({ initial }: Props) {
                 border: '1px solid rgba(239,68,68,0.25)',
                 borderRadius: 8,
                 fontSize: 13,
-                color: '#ef4444',
+                color: 'var(--danger)',
               }}
             >
               {error}

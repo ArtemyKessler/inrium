@@ -41,14 +41,14 @@ function SystemCard({ system }: { system: GameSystem }) {
             radius={8}
           />
         ) : (
-          <div style={{ width: '100%', height: 100, borderRadius: 8, background: 'linear-gradient(135deg, rgba(139,92,246,0.15) 0%, rgba(245,158,11,0.08) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, flexShrink: 0 }}>
+          <div style={{ width: '100%', height: 100, borderRadius: 8, background: 'linear-gradient(135deg, rgba(255,218,85,0.16) 0%, rgba(245,158,11,0.08) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, flexShrink: 0 }}>
             🎲
           </div>
         )}
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {system.genre && (
-            <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 10px', borderRadius: 20, color: '#a78bfa', background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.25)' }}>
+            <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 10px', borderRadius: 20, color: 'var(--accent-text)', background: 'rgba(255,218,85,0.16)', border: '1px solid rgba(255,218,85,0.35)' }}>
               {system.genre}
             </span>
           )}
@@ -73,7 +73,7 @@ function SystemCard({ system }: { system: GameSystem }) {
           </div>
         )}
 
-        <div style={{ fontSize: 12, color: '#a78bfa', fontWeight: 600, marginTop: 'auto' }}>Детальніше →</div>
+        <div style={{ fontSize: 12, color: 'var(--accent-text)', fontWeight: 600, marginTop: 'auto' }}>Детальніше →</div>
       </article>
     </Link>
   );
@@ -112,7 +112,7 @@ export default async function SystemsPage({ searchParams }: Props) {
         <div style={{ maxWidth: 1100, margin: '0 auto', padding: '40px 24px' }}>
           <div style={{ marginBottom: 28 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-              <div style={{ width: 3, height: 28, background: '#a78bfa', borderRadius: 2 }} />
+              <div style={{ width: 3, height: 28, background: 'var(--accent-text)', borderRadius: 2 }} />
               <h1 style={{ fontSize: 28, fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.02em' }}>Ігрові системи</h1>
               <span style={{ fontSize: 13, color: 'var(--text-muted)', background: 'var(--bg-card)', border: '1px solid var(--border)', padding: '2px 10px', borderRadius: 20 }}>{total}</span>
             </div>
@@ -120,7 +120,7 @@ export default async function SystemsPage({ searchParams }: Props) {
           </div>
 
           <FilterBar
-            accentColor="#a78bfa"
+            accentColor="var(--accent-text)"
             activeValues={activeFilters}
             fields={[
               { param: 'search', placeholder: 'Пошук систем…', type: 'text' },
@@ -151,7 +151,7 @@ export default async function SystemsPage({ searchParams }: Props) {
               <div style={{ fontSize: 48, marginBottom: 16 }}>🎲</div>
               <p style={{ marginBottom: 12 }}>{genre || complexity || tag || search ? 'Нічого не знайдено за фільтрами' : 'Ігрові системи поки не додані'}</p>
               {(genre || complexity || tag || search) && (
-                <Link href="/systems" style={{ fontSize: 13, color: '#a78bfa', textDecoration: 'none' }}>← Скинути фільтри</Link>
+                <Link href="/systems" style={{ fontSize: 13, color: 'var(--accent-text)', textDecoration: 'none' }}>← Скинути фільтри</Link>
               )}
             </div>
           )}
@@ -161,7 +161,7 @@ export default async function SystemsPage({ searchParams }: Props) {
             totalPages={totalPages}
             hasNextPage={hasNextPage}
             hasPrevPage={hasPrevPage}
-            accentColor="#a78bfa"
+            accentColor="var(--accent-text)"
           />
         </div>
       </main>

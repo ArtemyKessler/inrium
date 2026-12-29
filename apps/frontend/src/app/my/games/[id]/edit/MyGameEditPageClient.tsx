@@ -47,10 +47,10 @@ export default function MyGameEditPageClient({ id }: Props) {
         {loading ? (
           <p style={{ color: 'var(--text-muted)' }}>Завантаження гри…</p>
         ) : error ? (
-          <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, color: '#ef4444', fontSize: 13 }}>
+          <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, color: 'var(--danger)', fontSize: 13 }}>
             {error}
             <div style={{ marginTop: 12 }}>
-              <Link href="/my/games" style={{ color: '#10b981', fontWeight: 600, textDecoration: 'none' }}>← Назад до моїх ігор</Link>
+              <Link href="/my/games" style={{ color: 'var(--success)', fontWeight: 600, textDecoration: 'none' }}>← Назад до моїх ігор</Link>
             </div>
           </div>
         ) : game ? (

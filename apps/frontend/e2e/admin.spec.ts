@@ -23,6 +23,6 @@ test('адмін бачить реальні лічильники, без «На
 
   // Усі картки статистики — числа, а не «—».
   const values = await page.locator('main div[style*="font-size: 22px"]').allTextContents();
-  expect(values.length).toBeGreaterThanOrEqual(8);
+  expect(values.length).toBe(7);
   for (const v of values) expect(v).toMatch(/^\d+$/);
 });

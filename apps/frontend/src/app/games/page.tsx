@@ -83,7 +83,7 @@ function GameCard({ game }: { game: GameListItem }) {
               fontWeight: 600,
               padding: '2px 10px',
               borderRadius: 20,
-              color: '#10b981',
+              color: 'var(--success)',
               background: 'rgba(16,185,129,0.12)',
               border: '1px solid rgba(16,185,129,0.25)',
             }}

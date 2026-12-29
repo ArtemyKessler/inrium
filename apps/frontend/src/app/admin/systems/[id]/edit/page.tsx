@@ -55,8 +55,8 @@ function AdminSystemEditContent() {
         <Header />
         <main style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
           <div style={{ textAlign: 'center' }}>
-            <p style={{ color: '#ef4444', marginBottom: 16 }}>{fetchError}</p>
-            <Link href="/admin/systems" style={{ color: '#a78bfa', textDecoration: 'none', fontWeight: 600 }}>← Назад до списку</Link>
+            <p style={{ color: 'var(--danger)', marginBottom: 16 }}>{fetchError}</p>
+            <Link href="/admin/systems" style={{ color: 'var(--accent-text)', textDecoration: 'none', fontWeight: 600 }}>← Назад до списку</Link>
           </div>
         </main>
         <Footer />
@@ -82,8 +82,8 @@ function AdminSystemEditContent() {
               <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6 }}>Оновіть опис і параметри системи</p>
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
-              {item?.status === 'PUBLISHED' && <Link href={`/systems/${item.slug}`} target="_blank" style={{ padding: '8px 16px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, color: '#10b981', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>↗ Переглянути</Link>}
-              <button type="button" onClick={() => void handleDelete()} disabled={deleting} style={{ padding: '8px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, color: '#ef4444', fontSize: 13, fontWeight: 600, cursor: deleting ? 'not-allowed' : 'pointer', opacity: deleting ? 0.5 : 1 }}>
+              {item?.status === 'PUBLISHED' && <Link href={`/systems/${item.slug}`} target="_blank" style={{ padding: '8px 16px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, color: 'var(--success)', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>↗ Переглянути</Link>}
+              <button type="button" onClick={() => void handleDelete()} disabled={deleting} style={{ padding: '8px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, color: 'var(--danger)', fontSize: 13, fontWeight: 600, cursor: deleting ? 'not-allowed' : 'pointer', opacity: deleting ? 0.5 : 1 }}>
                 {deleting ? 'Видаляю…' : 'Видалити'}
               </button>
             </div>

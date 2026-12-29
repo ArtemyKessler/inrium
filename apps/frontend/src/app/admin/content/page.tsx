@@ -251,7 +251,7 @@ function AdminContentContent() {
 
           {/* ── Error ── */}
           {error && (
-            <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, color: '#ef4444', fontSize: 13, marginBottom: 16 }}>
+            <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, color: 'var(--danger)', fontSize: 13, marginBottom: 16 }}>
               {error}
             </div>
           )}
@@ -332,7 +332,7 @@ function AdminContentContent() {
                       <td style={{ padding: '12px 16px' }}>
                         <Badge
                           label={TYPE_LABEL[item.type] ?? item.type}
-                          color={TYPE_COLOR[item.type] ?? '#a78bfa'}
+                          color={TYPE_COLOR[item.type] ?? 'var(--accent-text)'}
                         />
                       </td>
                       <td style={{ padding: '12px 16px' }}>
@@ -356,7 +356,7 @@ function AdminContentContent() {
                               background: 'rgba(245,158,11,0.1)',
                               border: '1px solid rgba(245,158,11,0.3)',
                               borderRadius: 6,
-                              color: '#f59e0b',
+                              color: 'var(--accent-text)',
                               fontSize: 12,
                               fontWeight: 600,
                               textDecoration: 'none',
@@ -374,7 +374,7 @@ function AdminContentContent() {
                                 background: 'rgba(16,185,129,0.08)',
                                 border: '1px solid rgba(16,185,129,0.25)',
                                 borderRadius: 6,
-                                color: '#10b981',
+                                color: 'var(--success)',
                                 fontSize: 12,
                                 fontWeight: 600,
                                 textDecoration: 'none',
@@ -392,7 +392,7 @@ function AdminContentContent() {
                               background: 'rgba(239,68,68,0.08)',
                               border: '1px solid rgba(239,68,68,0.25)',
                               borderRadius: 6,
-                              color: '#ef4444',
+                              color: 'var(--danger)',
                               fontSize: 12,
                               fontWeight: 600,
                               cursor: deleting === item.id ? 'not-allowed' : 'pointer',

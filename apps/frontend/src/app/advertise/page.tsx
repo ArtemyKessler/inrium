@@ -21,13 +21,13 @@ export default function AdvertisePage() {
         {CONTACTS.adsEmail ? (
           <>
             Для обговорення розміщення напишіть на{' '}
-            <a href={`mailto:${CONTACTS.adsEmail}`} style={{ color: '#f7971f' }}>{CONTACTS.adsEmail}</a>{' '}
+            <a href={`mailto:${CONTACTS.adsEmail}`} style={{ color: 'var(--accent-text)' }}>{CONTACTS.adsEmail}</a>{' '}
             або скористайтесь сторінкою{' '}
           </>
         ) : (
           <>Адреса для рекламних запитів ще не вказана. Скористайтесь сторінкою </>
         )}
-        <Link href="/contacts" style={{ color: '#f7971f' }}>Контакти</Link>.
+        <Link href="/contacts" style={{ color: 'var(--accent-text)' }}>Контакти</Link>.
       </p>
     </StaticInfoPage>
   );

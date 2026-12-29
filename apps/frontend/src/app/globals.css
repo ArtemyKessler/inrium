@@ -1,18 +1,93 @@
 @import 'tailwindcss';
+@import '../styles/chrome.css';
+@import '../styles/home.css';
 
-:root {
-  --bg: #0c0c14;
-  --bg-card: #12121f;
-  --bg-card-hover: #171728;
-  --border: #1e1e32;
-  --border-bright: #2e2e4a;
-  --text: #e2e8f0;
-  --text-muted: #64748b;
-  --text-dim: #94a3b8;
-  --accent: #8b5cf6;
-  --accent-hover: #7c3aed;
-  --accent-cyan: #06b6d4;
-  --accent-amber: #f59e0b;
+/* Семантичні токени. Компоненти беруть кольори лише звідси. */
+:root,
+[data-theme='dark'] {
+  --bg: #0a0a0a;
+  --bg-rgb: 10, 10, 10;
+  --surface: #111111;
+  --bg-card: #111111;
+  --bg-card-hover: #1a1a1a;
+  --bg-raised: #1a1a1a;
+  --bg-elevated: #1a1a1a;
+  --border: #2a2a2a;
+  --border-bright: #3d3d3d;
+  --text: #f9f9f9;
+  --text-dim: #c8c8c8;
+  --text-muted: #9a9a9a;
+  --input-bg: #111111;
+  --accent: #ffda55;
+  --accent-hover: #f2b31f;
+  --accent-text: #ffda55;
+  --accent-solid: #ffda55;
+  --accent-solid-hover: #f2b31f;
+  --accent-on: #0a0a0a;
+  --focus-ring: #ffda55;
+  --overlay: rgba(0, 0, 0, 0.64);
+  --disabled-opacity: 0.5;
+  --success: #3dd68c;
+  --danger: #f87171;
+  --warning: #f2b31f;
+  --home-bg: #0a0a0a;
+  --home-text: #f9f9f9;
+  --home-muted: #9a9a9a;
+  --header-bg: rgba(10, 10, 10, 0.96);
+  --footer-bg: #0a0a0a;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --header-height: 72px;
+  --page-gutter: clamp(16px, 4vw, 48px);
+  --site-frame: 1440px;
+  --side-gutter: #050505;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg: #f4f4f2;
+  --bg-rgb: 244, 244, 242;
+  --surface: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f7f7f4;
+  --bg-raised: #ecece8;
+  --bg-elevated: #ffffff;
+  --border: #d9d9d4;
+  --border-bright: #c4c4be;
+  --text: #111111;
+  --text-dim: #3a3a3a;
+  --text-muted: #5c5c5c;
+  --input-bg: #ffffff;
+  --accent: #ffda55;
+  --accent-hover: #f2b31f;
+  --accent-text: #7a5b00;
+  --accent-solid: #ffda55;
+  --accent-solid-hover: #f2b31f;
+  --accent-on: #111111;
+  --focus-ring: #8a6a00;
+  --overlay: rgba(17, 17, 17, 0.48);
+  --disabled-opacity: 0.5;
+  --success: #067647;
+  --danger: #b42318;
+  --warning: #8a6a00;
+  --home-bg: #f4f4f2;
+  --home-text: #111111;
+  --home-muted: #4a4a4a;
+  --header-bg: rgba(255, 255, 255, 0.96);
+  --footer-bg: #ffffff;
+  --shadow: 0 16px 40px rgba(17, 17, 17, 0.12);
+  --side-gutter: #dddcd6;
+  color-scheme: light;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 *,
@@ -23,28 +98,71 @@
 
 html {
   scroll-behavior: smooth;
+  min-height: 100%;
+  background-color: var(--side-bg-color, var(--side-gutter));
+  background-image: var(--side-bg-image, none);
+  background-size: var(--side-bg-size, cover);
+  background-repeat: var(--side-bg-repeat, no-repeat);
+  background-position: center;
+  background-attachment: fixed;
 }
 
 body {
-  background-color: var(--bg);
+  min-height: 100%;
+  background: transparent;
   color: var(--text);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+.site-frame {
+  width: min(100%, var(--site-frame));
+  margin-inline: auto;
+  min-height: 100vh;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+@media (max-width: 1440px) {
+  .site-frame {
+    box-shadow: none;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 ::-webkit-scrollbar {
   width: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg);
+  background: var(--side-bg-color, var(--side-gutter));
 }
 ::-webkit-scrollbar-thumb {
-  background: #2a2a44;
+  background: var(--border-bright);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+  background: var(--accent-solid);
 }
 
 .line-clamp-2 {

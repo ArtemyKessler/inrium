@@ -87,7 +87,7 @@ function AdminCommunitiesContent() {
                 background: 'rgba(239,68,68,0.08)',
                 border: '1px solid rgba(239,68,68,0.25)',
                 borderRadius: 8,
-                color: '#ef4444',
+                color: 'var(--danger)',
                 fontSize: 13,
                 marginBottom: 16,
               }}
@@ -164,7 +164,7 @@ function AdminCommunitiesContent() {
                       borderRadius: 8,
                       border: '1px solid rgba(239,68,68,0.3)',
                       background: 'transparent',
-                      color: '#ef4444',
+                      color: 'var(--danger)',
                       cursor: 'pointer',
                       fontSize: 13,
                     }}

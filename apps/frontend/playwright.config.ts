@@ -7,6 +7,7 @@ import { defineConfig, devices } from '@playwright/test';
  *
  *   E2E_BASE_URL=http://localhost:3000 pnpm --filter @inrium/frontend e2e
  *
+ * E2E_CHANNEL=msedge (або chrome) — системний браузер замість playwright install.
  * Origin має збігатися з CORS_ORIGIN backend (localhost ≠ 127.0.0.1).
  */
 export default defineConfig({
@@ -23,5 +24,5 @@ export default defineConfig({
     trace: 'retain-on-failure',
     locale: 'uk-UA',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], channel: process.env.E2E_CHANNEL } }],
 });

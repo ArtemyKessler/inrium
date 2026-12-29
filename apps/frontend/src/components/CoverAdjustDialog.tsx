@@ -130,6 +130,8 @@ export default function CoverAdjustDialog({
         onClick={(e) => e.stopPropagation()}
         style={{
           width: 'min(720px, 100%)',
+          maxHeight: '100%',
+          overflowY: 'auto',
           background: 'var(--bg-card)',
           border: '1px solid var(--border)',
           borderRadius: 16,
@@ -152,7 +154,9 @@ export default function CoverAdjustDialog({
           style={{
             position: 'relative',
             overflow: 'hidden',
-            width: '100%',
+            // Вертикальний кадр не має виштовхувати кнопки за межі екрана.
+            width: `min(100%, calc(55vh * ${aspectRatio}))`,
+            marginInline: 'auto',
             aspectRatio: String(aspectRatio),
             borderRadius: 12,
             border: '1px solid var(--border)',
@@ -215,7 +219,7 @@ export default function CoverAdjustDialog({
         />
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'flex-end' }}>
-          <button type="button" onClick={() => setFocus({ ...focus, x: 0.5, y: 0.5 })} style={btn()}>
+          <button type="button" onClick={() => setFocus({ x: 0.5, y: 0.5, scale: 1 })} style={btn()}>
             Центрувати
           </button>
           <button type="button" onClick={onCancel} style={btn()}>

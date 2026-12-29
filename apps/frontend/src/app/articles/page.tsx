@@ -38,10 +38,10 @@ function ArticleCard({ item }: { item: ContentItem }) {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 20, padding: '20px 24px', alignItems: 'start' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#ec4899', background: 'rgba(236,72,153,0.12)', border: '1px solid rgba(236,72,153,0.25)', padding: '3px 10px', borderRadius: 20 }}>
+            <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--accent-text)', background: 'rgba(236,72,153,0.12)', border: '1px solid rgba(236,72,153,0.25)', padding: '3px 10px', borderRadius: 20 }}>
               Стаття
             </span>
-            {item.isFeatured && <span style={{ fontSize: 11, color: '#a78bfa' }}>★ Обране</span>}
+            {item.isFeatured && <span style={{ fontSize: 11, color: 'var(--accent-text)' }}>★ Обране</span>}
             {item.category && (
               <span style={{ fontSize: 11, color: 'var(--text-muted)', background: 'var(--bg-card)', border: '1px solid var(--border)', padding: '2px 8px', borderRadius: 12 }}>
                 {item.category.name}
@@ -126,7 +126,7 @@ export default async function ArticlesPage({ searchParams }: Props) {
               <div style={{ fontSize: 48, marginBottom: 16 }}>📝</div>
               <p style={{ marginBottom: 12 }}>{search || category || tag ? 'Нічого не знайдено за фільтрами' : 'Статей поки немає'}</p>
               {(search || category || tag) && (
-                <Link href="/articles" style={{ fontSize: 13, color: '#ec4899', textDecoration: 'none' }}>← Скинути фільтри</Link>
+                <Link href="/articles" style={{ fontSize: 13, color: 'var(--accent-text)', textDecoration: 'none' }}>← Скинути фільтри</Link>
               )}
             </div>
           )}

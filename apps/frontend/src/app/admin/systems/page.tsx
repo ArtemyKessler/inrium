@@ -60,7 +60,7 @@ function AdminSystemsContent() {
                 Ігрові системи <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-muted)', background: 'var(--bg-card)', border: '1px solid var(--border)', padding: '2px 10px', borderRadius: 20 }}>{total}</span>
               </h1>
             </div>
-            <Link href="/admin/systems/new" style={{ padding: '10px 20px', background: '#a78bfa', color: '#fff', fontWeight: 700, borderRadius: 8, textDecoration: 'none', fontSize: 14 }}>
+            <Link href="/admin/systems/new" style={{ padding: '10px 20px', background: 'var(--accent-solid)', color: 'var(--accent-on)', fontWeight: 700, borderRadius: 8, textDecoration: 'none', fontSize: 14 }}>
               + Нова система
             </Link>
           </div>
@@ -77,13 +77,13 @@ function AdminSystemsContent() {
             </form>
           </div>
 
-          {error && <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, color: '#ef4444', fontSize: 13, marginBottom: 16 }}>{error}</div>}
+          {error && <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, color: 'var(--danger)', fontSize: 13, marginBottom: 16 }}>{error}</div>}
           {loading && <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>Завантаження…</div>}
           {!loading && items.length === 0 && !error && (
             <div style={{ textAlign: 'center', padding: '80px 0', color: 'var(--text-muted)' }}>
               <div style={{ fontSize: 48, marginBottom: 16 }}>🎲</div>
               <p style={{ marginBottom: 20 }}>Систем не знайдено</p>
-              <Link href="/admin/systems/new" style={{ padding: '10px 20px', background: '#a78bfa', color: '#fff', fontWeight: 700, borderRadius: 8, textDecoration: 'none', fontSize: 14 }}>Створити першу</Link>
+              <Link href="/admin/systems/new" style={{ padding: '10px 20px', background: 'var(--accent-solid)', color: 'var(--accent-on)', fontWeight: 700, borderRadius: 8, textDecoration: 'none', fontSize: 14 }}>Створити першу</Link>
             </div>
           )}
 
@@ -114,9 +114,9 @@ function AdminSystemsContent() {
                       <td style={{ padding: '12px 16px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{formatDate(item.updatedAt)}</td>
                       <td style={{ padding: '12px 16px' }}>
                         <div style={{ display: 'flex', gap: 8 }}>
-                          <Link href={`/admin/systems/${item.id}/edit`} style={{ padding: '5px 12px', background: 'rgba(167,139,250,0.1)', border: '1px solid rgba(167,139,250,0.3)', borderRadius: 6, color: '#a78bfa', fontSize: 12, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>Редагувати</Link>
-                          {item.status === 'PUBLISHED' && <Link href={`/systems/${item.slug}`} target="_blank" style={{ padding: '5px 12px', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 6, color: '#10b981', fontSize: 12, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>↗</Link>}
-                          <button onClick={() => void handleDelete(item.id, item.title)} disabled={deleting === item.id} style={{ padding: '5px 12px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 6, color: '#ef4444', fontSize: 12, fontWeight: 600, cursor: deleting === item.id ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', opacity: deleting === item.id ? 0.5 : 1 }}>
+                          <Link href={`/admin/systems/${item.id}/edit`} style={{ padding: '5px 12px', background: 'rgba(255,218,85,0.14)', border: '1px solid rgba(255,218,85,0.35)', borderRadius: 6, color: 'var(--accent-text)', fontSize: 12, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>Редагувати</Link>
+                          {item.status === 'PUBLISHED' && <Link href={`/systems/${item.slug}`} target="_blank" style={{ padding: '5px 12px', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 6, color: 'var(--success)', fontSize: 12, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>↗</Link>}
+                          <button onClick={() => void handleDelete(item.id, item.title)} disabled={deleting === item.id} style={{ padding: '5px 12px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 6, color: 'var(--danger)', fontSize: 12, fontWeight: 600, cursor: deleting === item.id ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', opacity: deleting === item.id ? 0.5 : 1 }}>
                             {deleting === item.id ? '…' : 'Видалити'}
                           </button>
                         </div>

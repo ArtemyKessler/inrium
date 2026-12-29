@@ -68,7 +68,7 @@ export default async function CommunitiesPage({ searchParams }: Props) {
                     style={{
                       width: '100%',
                       height: 80,
-                      background: 'linear-gradient(135deg, rgba(167,139,250,0.15) 0%, rgba(16,185,129,0.08) 100%)',
+                      background: 'linear-gradient(135deg, rgba(255,218,85,0.16) 0%, rgba(16,185,129,0.08) 100%)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -95,7 +95,7 @@ export default async function CommunitiesPage({ searchParams }: Props) {
               totalPages={totalPages}
               hasNextPage={hasNextPage}
               hasPrevPage={hasPrevPage}
-              accentColor="#a78bfa"
+              accentColor="var(--accent-text)"
             />
           </div>
         )}

@@ -45,6 +45,7 @@ enum HomePageBlockType {
   GAME_SYSTEMS
   KITS
   HELP
+  COMMUNITIES
   CUSTOM
 }
 
@@ -218,6 +219,80 @@ model HomePageBlock {
   @@index([position])
 }
 
+/// Керований банер угорі головної. Singleton: завжди один рядок з id = "main".
+model HomeBanner {
+  id String @id @default("main")
+
+  isActive Boolean @default(false)
+
+  imageUrl       String?
+  coverPositionX Float   @default(0.5)
+  coverPositionY Float   @default(0.5)
+  coverScale     Float   @default(1)
+
+  /// Необов'язкове окреме зображення для телефона; без нього береться imageUrl з мобільним кадром.
+  mobileImageUrl       String?
+  mobileCoverPositionX Float   @default(0.5)
+  mobileCoverPositionY Float   @default(0.5)
+  mobileCoverScale     Float   @default(1)
+
+  badge       String?
+  title       String  @default("")
+  description String?
+
+  primaryButtonText   String?
+  primaryButtonUrl    String?
+  secondaryButtonText String?
+  secondaryButtonUrl  String?
+
+  /// Оформлення. Значення — лише з фіксованих списків у home-banner.design.ts.
+  layout            String  @default("LEFT")
+  textAlign         String  @default("LEFT")
+  mobileTextAlign   String  @default("CENTER")
+  verticalAlign     String  @default("CENTER")
+  textWidth         Int     @default(620)
+  titleSize         String  @default("MD")
+  mobileTitleSize   String  @default("MD")
+  textColor         String  @default("LIGHT")
+  textGap           String  @default("MD")
+  contentPadding    String  @default("MD")
+  desktopHeight     Int     @default(620)
+  mobileHeight      Int     @default(600)
+  badgeVisible      Boolean @default(true)
+  titleVisible      Boolean @default(true)
+  descriptionVisible Boolean @default(true)
+  overlayEnabled    Boolean @default(true)
+  overlayOpacity    Int     @default(76)
+  overlayDirection  String  @default("LEFT")
+  overlayColor      String  @default("DARK")
+  backgroundColor   String  @default("DARK")
+  primaryButtonVisible   Boolean @default(true)
+  secondaryButtonVisible Boolean @default(true)
+  primaryButtonStyle     String  @default("PRIMARY")
+  secondaryButtonStyle   String  @default("OUTLINE")
+  primaryButtonOrder     Int     @default(0)
+  secondaryButtonOrder   Int     @default(1)
+  primaryButtonNewTab    Boolean @default(true)
+  secondaryButtonNewTab  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Слайд головного банера. Чернетка й опублікований документ зберігаються окремо.
+model HomeBannerSlide {
+  id                 String    @id @default(cuid())
+  sortOrder          Int
+  visible            Boolean   @default(true)
+  draftDocument      Json
+  publishedDocument  Json?
+  publishedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([sortOrder])
+}
+
 model Game {
   id          String     @id @default(cuid())
   title       String
@@ -343,4 +418,18 @@ model Community {
   updatedAt     DateTime @updatedAt
 
   @@index([isPublished])
+}
+
+/// Оформлення сайту. Singleton: завжди один рядок з id = "main".
+model SiteAppearance {
+  id String @id @default("main")
+
+  /// Порожній рядок — колір бічних смуг береться з теми.
+  sideBackgroundColor    String  @default("")
+  sideBackgroundImageUrl String?
+  /// COVER | CONTAIN | REPEAT
+  sideBackgroundFit      String  @default("COVER")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

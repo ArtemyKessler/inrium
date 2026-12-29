@@ -20,13 +20,13 @@ export default function ContactsPage() {
           {CONTACTS.email && (
             <li>
               Електронна пошта:{' '}
-              <a href={`mailto:${CONTACTS.email}`} style={{ color: '#f7971f' }}>{CONTACTS.email}</a>
+              <a href={`mailto:${CONTACTS.email}`} style={{ color: 'var(--accent-text)' }}>{CONTACTS.email}</a>
             </li>
           )}
           {CONTACTS.telegram && (
             <li>
               Telegram:{' '}
-              <a href={telegramHref(CONTACTS.telegram)} rel="noopener noreferrer" target="_blank" style={{ color: '#f7971f' }}>
+              <a href={telegramHref(CONTACTS.telegram)} rel="noopener noreferrer" target="_blank" style={{ color: 'var(--accent-text)' }}>
                 {CONTACTS.telegram}
               </a>
             </li>

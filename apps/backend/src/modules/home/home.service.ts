@@ -58,7 +58,7 @@ export class HomeService {
   async getHome() {
     const PUBLISHED = ContentStatus.PUBLISHED;
 
-    const [featured, latestNews, latestArticles, systems, helpItems, gamesRaw, counts] =
+    const [featured, latestNews, latestArticles, systems, helpItems, gamesRaw, communities, counts] =
       await Promise.all([
         this.prisma.contentItem.findMany({
           where: { status: PUBLISHED, isFeatured: true, type: { not: ContentType.HELP_PAGE } },
@@ -70,19 +70,19 @@ export class HomeService {
           where: { status: PUBLISHED, type: ContentType.NEWS },
           select: CONTENT_SELECT,
           orderBy: { publishedAt: 'desc' },
-          take: 4,
+          take: 8,
         }),
         this.prisma.contentItem.findMany({
           where: { status: PUBLISHED, type: ContentType.ARTICLE },
           select: CONTENT_SELECT,
           orderBy: { publishedAt: 'desc' },
-          take: 4,
+          take: 8,
         }),
         this.prisma.gameSystem.findMany({
           where: { status: PUBLISHED },
           select: SYSTEM_SELECT,
           orderBy: { publishedAt: 'desc' },
-          take: 4,
+          take: 6,
         }),
         this.prisma.contentItem.findMany({
           where: { status: PUBLISHED, type: ContentType.HELP_PAGE },
@@ -94,6 +94,15 @@ export class HomeService {
           where: { status: { in: [...PUBLIC_GAME_STATUSES] as GameStatus[] } },
           select: GAME_HOME_SELECT,
           orderBy: [{ startsAt: 'asc' }, { createdAt: 'desc' }],
+          take: 6,
+        }),
+        this.prisma.community.findMany({
+          where: { isPublished: true },
+          select: {
+            id: true, name: true, slug: true, description: true, coverImageUrl: true,
+            coverPositionX: true, coverPositionY: true, coverScale: true,
+          },
+          orderBy: { updatedAt: 'desc' },
           take: 4,
         }),
         Promise.all([
@@ -104,6 +113,7 @@ export class HomeService {
           this.prisma.game.count({
             where: { status: { in: [...PUBLIC_GAME_STATUSES] as GameStatus[] } },
           }),
+          this.prisma.community.count({ where: { isPublished: true } }),
         ]),
       ]);
 
@@ -113,7 +123,7 @@ export class HomeService {
       approvedPlayers: applications.map((a) => a.user.displayName),
     }));
 
-    const [newsCount, articlesCount, systemsCount, helpCount, gamesCount] = counts;
+    const [newsCount, articlesCount, systemsCount, helpCount, gamesCount, communitiesCount] = counts;
 
     return {
       featured,
@@ -122,12 +132,14 @@ export class HomeService {
       systems,
       helpItems,
       games,
+      communities,
       stats: {
         news: newsCount,
         articles: articlesCount,
         systems: systemsCount,
         help: helpCount,
         games: gamesCount,
+        communities: communitiesCount,
       },
     };
   }

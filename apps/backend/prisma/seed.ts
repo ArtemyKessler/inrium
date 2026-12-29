@@ -420,9 +420,11 @@ async function main() {
     { type: HomePageBlockType.HERO, title: 'Головний банер', position: 0 },
     { type: HomePageBlockType.FEATURED_GRID, title: 'Вибране', position: 1 },
     { type: HomePageBlockType.LATEST_NEWS, title: 'Останні новини', position: 2 },
-    { type: HomePageBlockType.GAMES, title: 'Ігрові сесії', position: 3 },
+    // Перша секція під банером (за макетом); HERO замінено керованим банером і не виводиться.
+    { type: HomePageBlockType.GAMES, title: 'Ігрові сесії', position: 0 },
     { type: HomePageBlockType.GAME_SYSTEMS, title: 'Ігрові системи', position: 4 },
     { type: HomePageBlockType.HELP, title: 'Допомога', position: 6 },
+    { type: HomePageBlockType.COMMUNITIES, title: 'Спільноти', position: 5 },
   ];
 
   for (const def of blockDefs) {

@@ -1,332 +1,223 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import Avatar from '@/components/Avatar';
+import BrandLogo from '@/components/BrandLogo';
+import Icon from '@/components/Icon';
+import ThemeSwitcher from '@/components/ThemeSwitcher';
 import { useAuth } from '@/context/AuthContext';
+import { roleLabel } from '@/lib/labels';
+import { canCreateGames, isActivePath, MAIN_NAV, userMenuLinks } from '@/lib/navigation';
 
-const NAV_LINKS = [
-  { label: 'Новини', href: '/news' },
-  { label: 'Статті', href: '/articles' },
-  { label: 'Ігрові системи', href: '/systems' },
-  { label: 'Ігри', href: '/games' },
-  { label: 'Спільноти', href: '/communities' },
-  { label: 'Довідка', href: '/help' },
-];
+/** Має збігатися з медіазапитом у styles/chrome.css. */
+const DESKTOP_QUERY = '(min-width: 1024px)';
 
-const ROLE_LABEL: Record<string, string> = {
-  ADMIN: 'Адмін',
-  EDITOR: 'Редактор',
-  GAME_MASTER: 'Майстер',
-  PLAYER: 'Гравець',
-};
+interface HeaderProps {
+  /** Прозора шапка поверх банера головної; після прокрутки стає суцільною. */
+  overlay?: boolean;
+}
 
-const ROLE_COLOR: Record<string, string> = {
-  ADMIN: '#f59e0b',
-  EDITOR: '#22d3ee',
-  GAME_MASTER: '#10b981',
-  PLAYER: '#a78bfa',
-};
-
-export default function Header() {
+export default function Header({ overlay = false }: HeaderProps) {
   const { user, isLoading, logout } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const userButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!overlay) return;
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, [overlay]);
+
+  // Мобільне меню: Escape, фокус не виходить за межі шапки, сторінка під меню не прокручується.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        burgerRef.current?.focus();
+        return;
+      }
+      if (e.key !== 'Tab' || !headerRef.current) return;
+      const items = [...headerRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')]
+        .filter((el) => el.offsetParent !== null);
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    };
+    const desktop = window.matchMedia(DESKTOP_QUERY);
+    const onResize = () => desktop.matches && setMenuOpen(false);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    desktop.addEventListener('change', onResize);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKey);
+      desktop.removeEventListener('change', onResize);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setUserMenuOpen(false);
+      userButtonRef.current?.focus();
+    };
+    const onOutside = (e: Event) => {
+      if (!userMenuRef.current?.contains(e.target as Node)) setUserMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onOutside);
+    document.addEventListener('focusin', onOutside);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onOutside);
+      document.removeEventListener('focusin', onOutside);
+    };
+  }, [userMenuOpen]);
+
+  function closeMenus() {
+    setMenuOpen(false);
+    setUserMenuOpen(false);
+  }
 
   async function handleLogout() {
+    closeMenus();
     await logout();
     router.push('/');
   }
 
-  return (
-    <header
-      style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 50,
-        backgroundColor: 'rgba(12, 12, 20, 0.95)',
-        borderBottom: '1px solid var(--border)',
-        backdropFilter: 'blur(12px)',
-      }}
+  const navLinks = MAIN_NAV.map((link) => (
+    <Link
+      key={link.href}
+      href={link.href}
+      onClick={closeMenus}
+      aria-current={isActivePath(pathname, link.href) ? 'page' : undefined}
+      className="site-nav__link"
     >
-      {/* Top bar */}
-      <div
-        style={{
-          borderBottom: '1px solid var(--border)',
-          background: 'var(--bg-card)',
-          padding: '6px 0',
-        }}
-      >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4">
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            TTRPG-портал для гравців і майстрів
-          </span>
-          <div style={{ display: 'flex', gap: 16, fontSize: 12, color: 'var(--text-muted)' }}>
-            <a href="/about" style={{ color: 'inherit', textDecoration: 'none' }}>Про нас</a>
-            <a href="/advertise" style={{ color: 'inherit', textDecoration: 'none' }}>Реклама</a>
-            <a href="/contacts" style={{ color: 'inherit', textDecoration: 'none' }}>Контакти</a>
+      {link.label}
+    </Link>
+  ));
+
+  const accountLinks = user && (
+    <>
+      {userMenuLinks(user.role).map((link) => (
+        <Link key={link.href} href={link.href} onClick={closeMenus} className="site-menu__link">{link.label}</Link>
+      ))}
+      <button type="button" onClick={() => void handleLogout()} className="site-menu__link site-menu__link--danger">
+        Вийти
+      </button>
+    </>
+  );
+
+  const createGame = user && canCreateGames(user.role) && (
+    <Link href="/my/games/new" onClick={closeMenus} className="btn btn--primary">
+      Створити гру <Icon name="plus" size={18} />
+    </Link>
+  );
+
+  const solid = !overlay || scrolled || menuOpen;
+
+  return (
+    <header ref={headerRef} className={`site-header${solid ? '' : ' site-header--overlay'}`}>
+      <div className="page-container site-header__bar">
+        <BrandLogo onClick={closeMenus} />
+
+        <nav aria-label="Основна навігація" className="site-nav site-header__desktop">{navLinks}</nav>
+
+        <div className="site-header__actions">
+          <Link href="/search" onClick={closeMenus} aria-label="Пошук" className="icon-btn"><Icon name="search" /></Link>
+          <div className="site-header__desktop">
+            <ThemeSwitcher />
           </div>
+
+          <div className="site-header__desktop site-header__account">
+            {isLoading ? (
+              <span className="site-header__skeleton" />
+            ) : user ? (
+              <>
+                <div ref={userMenuRef} className="user-menu">
+                  <button
+                    ref={userButtonRef}
+                    type="button"
+                    aria-expanded={userMenuOpen}
+                    aria-controls="user-menu"
+                    aria-label={`Меню користувача: ${user.displayName}`}
+                    onClick={() => setUserMenuOpen((open) => !open)}
+                    className="user-chip"
+                  >
+                    <Avatar name={user.displayName} src={user.avatarUrl} size={34} />
+                    <span className="user-chip__text">
+                      <span className="user-chip__name">{user.displayName}</span>
+                      <span className="user-chip__role">{roleLabel(user.role)}</span>
+                    </span>
+                    <Icon name="chevronDown" size={16} />
+                  </button>
+                  <div id="user-menu" hidden={!userMenuOpen} className="user-menu__panel">{accountLinks}</div>
+                </div>
+                {createGame}
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="btn btn--ghost">Увійти</Link>
+                <Link href="/register" className="btn btn--primary">Реєстрація</Link>
+              </>
+            )}
+          </div>
+
+          <button
+            ref={burgerRef}
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            aria-label={menuOpen ? 'Закрити меню' : 'Відкрити меню'}
+            onClick={() => setMenuOpen((open) => !open)}
+            className="icon-btn site-header__burger"
+          >
+            <Icon name={menuOpen ? 'close' : 'menu'} size={24} />
+          </button>
         </div>
       </div>
 
-      {/* Main header */}
-      <div className="mx-auto flex max-w-7xl items-center gap-8 px-4 py-3">
-        {/* Logo */}
-        <Link href="/" style={{ textDecoration: 'none', flexShrink: 0 }}>
-          <span
-            style={{
-              fontSize: 24,
-              fontWeight: 800,
-              letterSpacing: '0.12em',
-              color: 'var(--accent)',
-              textTransform: 'uppercase',
-            }}
-          >
-            INRIUM
-          </span>
-        </Link>
-
-        {/* Nav */}
-        <nav style={{ display: 'flex', gap: 2, flex: 1 }}>
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              style={{
-                color: 'var(--text-dim)',
-                textDecoration: 'none',
-                fontSize: 14,
-                fontWeight: 500,
-                padding: '6px 12px',
-                borderRadius: 6,
-                whiteSpace: 'nowrap',
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.color = 'var(--text)';
-                (e.currentTarget as HTMLAnchorElement).style.backgroundColor = 'var(--bg-card)';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-dim)';
-                (e.currentTarget as HTMLAnchorElement).style.backgroundColor = 'transparent';
-              }}
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-
-        {/* Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          {/* Search link */}
-          <a
-            href="/search"
-            aria-label="Пошук"
-            style={{
-              width: 36, height: 36, display: 'flex', alignItems: 'center',
-              justifyContent: 'center', borderRadius: 8, border: '1px solid var(--border)',
-              background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer',
-              textDecoration: 'none',
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLAnchorElement).style.borderColor = 'var(--border-bright)';
-              (e.currentTarget as HTMLAnchorElement).style.color = 'var(--text)';
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLAnchorElement).style.borderColor = 'var(--border)';
-              (e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-muted)';
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.35-4.35" />
-            </svg>
-          </a>
-
-          {/* ── Auth section ─────────────────────────────────── */}
-          {isLoading ? (
-            // Skeleton to avoid layout shift while reading localStorage
-            <div style={{ width: 140, height: 36, borderRadius: 8, background: 'var(--border)' }} />
-          ) : user ? (
-            // ── Logged in ─────────────────────────────────────
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {/* Role badge */}
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: ROLE_COLOR[user.role] ?? '#a78bfa',
-                  background: `${ROLE_COLOR[user.role] ?? '#a78bfa'}15`,
-                  border: `1px solid ${ROLE_COLOR[user.role] ?? '#a78bfa'}30`,
-                  padding: '2px 8px',
-                  borderRadius: 20,
-                }}
-              >
-                {ROLE_LABEL[user.role] ?? user.role}
+      <div id="mobile-menu" hidden={!menuOpen} className="mobile-menu">
+        <div className="page-container mobile-menu__inner">
+          {user && (
+            <div className="mobile-menu__user">
+              <Avatar name={user.displayName} src={user.avatarUrl} size={44} />
+              <span className="user-chip__text">
+                <span className="user-chip__name">{user.displayName}</span>
+                <span className="user-chip__role">{roleLabel(user.role)}</span>
               </span>
-
-              {/* Profile link */}
-              <a
-                href="/profile"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '6px 12px',
-                  borderRadius: 8,
-                  border: '1px solid var(--border-bright)',
-                  color: 'var(--text-dim)',
-                  textDecoration: 'none',
-                  fontSize: 14,
-                  fontWeight: 500,
-                  maxWidth: 140,
-                  overflow: 'hidden',
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.borderColor = 'var(--accent)';
-                  (e.currentTarget as HTMLAnchorElement).style.color = 'var(--text)';
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.borderColor = 'var(--border-bright)';
-                  (e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-dim)';
-                }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {user.displayName}
-                </span>
-              </a>
-
-              {(user.role === 'GAME_MASTER' || user.role === 'ADMIN') && (
-                <a
-                  href="/my/games"
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: 8,
-                    background: 'rgba(16,185,129,0.1)',
-                    border: '1px solid rgba(16,185,129,0.25)',
-                    color: '#10b981',
-                    textDecoration: 'none',
-                    fontSize: 13,
-                    fontWeight: 600,
-                  }}
-                >
-                  Мої ігри
-                </a>
-              )}
-
-              {/* Admin link (ADMIN/EDITOR only) */}
-              {(user.role === 'ADMIN' || user.role === 'EDITOR') && (
-                <a
-                  href="/admin"
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: 8,
-                    background: 'rgba(245,158,11,0.1)',
-                    border: '1px solid rgba(245,158,11,0.25)',
-                    color: '#f59e0b',
-                    textDecoration: 'none',
-                    fontSize: 13,
-                    fontWeight: 600,
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLAnchorElement).style.background = 'rgba(245,158,11,0.2)';
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLAnchorElement).style.background = 'rgba(245,158,11,0.1)';
-                  }}
-                >
-                  Адмінка
-                </a>
-              )}
-
-              {/* Logout */}
-              <button
-                type="button"
-                onClick={handleLogout}
-                aria-label="Вийти"
-                style={{
-                  width: 36,
-                  height: 36,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 8,
-                  border: '1px solid var(--border)',
-                  background: 'transparent',
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer',
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLButtonElement).style.borderColor = '#ef4444';
-                  (e.currentTarget as HTMLButtonElement).style.color = '#f87171';
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border)';
-                  (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-muted)';
-                }}
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-              </button>
             </div>
-          ) : (
-            // ── Not logged in ─────────────────────────────────
-            <>
-              <a
-                href="/login"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '7px 16px',
-                  borderRadius: 8,
-                  border: '1px solid var(--border-bright)',
-                  color: 'var(--text-dim)',
-                  textDecoration: 'none',
-                  fontSize: 14,
-                  fontWeight: 500,
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.borderColor = 'var(--accent)';
-                  (e.currentTarget as HTMLAnchorElement).style.color = 'var(--text)';
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.borderColor = 'var(--border-bright)';
-                  (e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-dim)';
-                }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                Увійти
-              </a>
-              <a
-                href="/register"
-                style={{
-                  padding: '7px 16px',
-                  borderRadius: 8,
-                  background: 'var(--accent)',
-                  color: '#fff',
-                  textDecoration: 'none',
-                  fontSize: 14,
-                  fontWeight: 600,
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.backgroundColor = 'var(--accent-hover)';
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.backgroundColor = 'var(--accent)';
-                }}
-              >
-                Реєстрація
-              </a>
-            </>
           )}
+          {createGame}
+          {!user && !isLoading && (
+            <div className="mobile-menu__auth">
+              <Link href="/login" onClick={closeMenus} className="btn btn--ghost">Увійти</Link>
+              <Link href="/register" onClick={closeMenus} className="btn btn--primary">Реєстрація</Link>
+            </div>
+          )}
+          <ThemeSwitcher compact />
+          <nav aria-label="Мобільна навігація" className="mobile-menu__nav">{navLinks}</nav>
+          {accountLinks && <div className="mobile-menu__account">{accountLinks}</div>}
         </div>
       </div>
     </header>

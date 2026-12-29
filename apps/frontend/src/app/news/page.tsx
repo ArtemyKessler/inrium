@@ -41,10 +41,10 @@ function NewsCard({ item }: { item: ContentItem }) {
         )}
         <div style={{ padding: '20px 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-          <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#f59e0b', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.25)', padding: '3px 10px', borderRadius: 20 }}>
+          <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--accent-text)', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.25)', padding: '3px 10px', borderRadius: 20 }}>
             Новини
           </span>
-          {item.isFeatured && <span style={{ fontSize: 11, fontWeight: 600, color: '#a78bfa' }}>★ Обране</span>}
+          {item.isFeatured && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-text)' }}>★ Обране</span>}
           <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>{formatDate(item.publishedAt ?? item.createdAt)}</span>
         </div>
         <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', marginBottom: 8, lineHeight: 1.35 }}>{item.title}</h2>
@@ -125,7 +125,7 @@ export default async function NewsPage({ searchParams }: Props) {
               <div style={{ fontSize: 48, marginBottom: 16 }}>📭</div>
               <p style={{ marginBottom: 12 }}>{search || category || tag ? 'Нічого не знайдено за фільтрами' : 'Новин поки немає'}</p>
               {(search || category || tag) && (
-                <Link href="/news" style={{ fontSize: 13, color: '#f59e0b', textDecoration: 'none' }}>← Скинути фільтри</Link>
+                <Link href="/news" style={{ fontSize: 13, color: 'var(--accent-text)', textDecoration: 'none' }}>← Скинути фільтри</Link>
               )}
             </div>
           )}

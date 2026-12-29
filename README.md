@@ -285,6 +285,7 @@ inrium/
 - [x] Public profiles `/users/[id]`
 - [x] Communities API + `/communities`
 - [x] Home blocks admin `/admin/home-blocks`
+- [x] Home banner admin `/admin/home-banner`
 - [x] Email verify + password reset API (dev tokens in logs)
 - [x] Static pages `/about`, `/contacts`, `/advertise`
 - [x] GitHub Actions CI (`.github/workflows/ci.yml`)

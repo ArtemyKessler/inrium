@@ -94,7 +94,7 @@ function LoginForm() {
       }}
     >
       <Link href="/" style={{ textDecoration: 'none', marginBottom: 32 }}>
-        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--accent)', textTransform: 'uppercase' }}>
+        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--accent-text)', textTransform: 'uppercase' }}>
           INRIUM
         </span>
       </Link>
@@ -114,7 +114,7 @@ function LoginForm() {
         </h1>
         <p style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 28 }}>
           Ще немає акаунту?{' '}
-          <Link href="/register" style={{ color: 'var(--accent)', textDecoration: 'none' }}>Реєстрація</Link>
+          <Link href="/register" style={{ color: 'var(--accent-text)', textDecoration: 'none' }}>Реєстрація</Link>
         </p>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -141,13 +141,13 @@ function LoginForm() {
           </Field>
 
           <div style={{ textAlign: 'right', marginTop: -8 }}>
-            <Link href="/forgot-password" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'none' }}>
+            <Link href="/forgot-password" style={{ fontSize: 13, color: 'var(--accent-text)', textDecoration: 'none' }}>
               Забули пароль?
             </Link>
           </div>
 
           {flash && (
-            <div style={{ padding: '10px 14px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, fontSize: 13, color: '#10b981' }}>
+            <div style={{ padding: '10px 14px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, fontSize: 13, color: 'var(--success)' }}>
               {flash}
             </div>
           )}
@@ -162,11 +162,11 @@ function LoginForm() {
                 type="button"
                 onClick={() => void handleResend()}
                 disabled={!email.trim() || (captchaOn && !captchaToken)}
-                style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent)', cursor: 'pointer', fontSize: 13 }}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent-text)', cursor: 'pointer', fontSize: 13 }}
               >
                 Надіслати лист підтвердження ще раз
               </button>
-              {resendMessage && <p style={{ marginTop: 8, color: '#10b981' }}>{resendMessage}</p>}
+              {resendMessage && <p style={{ marginTop: 8, color: 'var(--success)' }}>{resendMessage}</p>}
             </div>
           )}
 
@@ -226,7 +226,7 @@ function Input({
       style={{
         width: '100%',
         padding: '10px 14px',
-        background: 'rgba(255,255,255,0.04)',
+        background: 'var(--input-bg)',
         border: `1px solid ${hasError ? '#ef4444' : 'var(--border)'}`,
         borderRadius: 8,
         color: 'var(--text)',
@@ -248,7 +248,7 @@ function ErrorBox({ children }: { children: React.ReactNode }) {
       border: '1px solid rgba(239,68,68,0.3)',
       borderRadius: 8,
       fontSize: 13,
-      color: '#f87171',
+      color: 'var(--danger)',
     }}>
       {children}
     </div>
@@ -263,8 +263,8 @@ function SubmitButton({ loading, children }: { loading: boolean; children: React
       style={{
         marginTop: 4,
         padding: '11px',
-        background: loading ? 'var(--border)' : 'var(--accent)',
-        color: '#fff',
+        background: loading ? 'var(--border)' : 'var(--accent-solid)',
+        color: loading ? 'var(--text-muted)' : 'var(--accent-on)',
         border: 'none',
         borderRadius: 8,
         fontSize: 15,

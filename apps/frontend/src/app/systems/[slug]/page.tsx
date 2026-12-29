@@ -91,7 +91,7 @@ export default async function SystemDetailPage({ params }: Props) {
           {/* Meta badges */}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
             {system.genre && (
-              <span style={{ fontSize: 12, fontWeight: 600, padding: '4px 14px', borderRadius: 20, color: '#a78bfa', background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.25)' }}>
+              <span style={{ fontSize: 12, fontWeight: 600, padding: '4px 14px', borderRadius: 20, color: 'var(--accent-text)', background: 'rgba(255,218,85,0.16)', border: '1px solid rgba(255,218,85,0.35)' }}>
                 {system.genre}
               </span>
             )}
@@ -116,7 +116,7 @@ export default async function SystemDetailPage({ params }: Props) {
 
           {/* Short desc */}
           {system.shortDescription && (
-            <p style={{ fontSize: 17, color: 'var(--text-dim)', lineHeight: 1.6, marginBottom: 32, borderLeft: '3px solid #a78bfa', paddingLeft: 16 }}>
+            <p style={{ fontSize: 17, color: 'var(--text-dim)', lineHeight: 1.6, marginBottom: 32, borderLeft: '3px solid var(--accent-text)', paddingLeft: 16 }}>
               {system.shortDescription}
             </p>
           )}
@@ -144,7 +144,7 @@ export default async function SystemDetailPage({ params }: Props) {
           )}
 
           {/* Back link */}
-          <Link href="/systems" style={{ color: '#a78bfa', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>
+          <Link href="/systems" style={{ color: 'var(--accent-text)', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>
             ← Назад до ігрових систем
           </Link>
         </div>

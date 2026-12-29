@@ -33,7 +33,7 @@ const ROLE_COLOR: Record<string, string> = {
   ADMIN: '#f59e0b',
   EDITOR: '#22d3ee',
   GAME_MASTER: '#10b981',
-  PLAYER: '#a78bfa',
+  PLAYER: 'var(--accent-text)',
 };
 
 const TYPE_LABEL: Record<string, string> = {
@@ -66,7 +66,7 @@ const labelStyle = {
 };
 
 function RoleBadge({ role }: { role: string }) {
-  const color = ROLE_COLOR[role] ?? '#a78bfa';
+  const color = ROLE_COLOR[role] ?? 'var(--accent-text)';
   return (
     <span style={{
       fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
@@ -229,7 +229,7 @@ export default function ProfilePageClient() {
           </div>
 
           {error && (
-            <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: '#ef4444' }}>
+            <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: 'var(--danger)' }}>
               {error}
             </div>
           )}
@@ -278,7 +278,7 @@ export default function ProfilePageClient() {
               </div>
               <ImageUpload label="Аватар" value={avatarUrl} onChange={setAvatarUrl} />
               {profileSuccess && (
-                <div style={{ padding: '8px 12px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, fontSize: 13, color: '#10b981' }}>
+                <div style={{ padding: '8px 12px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, fontSize: 13, color: 'var(--success)' }}>
                   {profileSuccess}
                 </div>
               )}
@@ -306,12 +306,12 @@ export default function ProfilePageClient() {
                 <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Мін. 8 символів, літера та цифра</p>
               </div>
               {passwordError && (
-                <div style={{ padding: '8px 12px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: '#ef4444' }}>
+                <div style={{ padding: '8px 12px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: 'var(--danger)' }}>
                   {passwordError}
                 </div>
               )}
               {passwordSuccess && (
-                <div style={{ padding: '8px 12px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, fontSize: 13, color: '#10b981' }}>
+                <div style={{ padding: '8px 12px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, fontSize: 13, color: 'var(--success)' }}>
                   {passwordSuccess}
                 </div>
               )}
@@ -330,12 +330,12 @@ export default function ProfilePageClient() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 16 }}>
               <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', margin: 0 }}>Мої заявки на ігри</h3>
               {applications.length > 0 && (
-                <Link href="/my/applications" style={{ fontSize: 13, color: '#10b981', textDecoration: 'none' }}>Усі →</Link>
+                <Link href="/my/applications" style={{ fontSize: 13, color: 'var(--success)', textDecoration: 'none' }}>Усі →</Link>
               )}
             </div>
             {applications.length === 0 ? (
               <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
-                Ви ще не подавали заявок. Перегляньте <Link href="/games" style={{ color: '#10b981' }}>відкриті ігри</Link>.
+                Ви ще не подавали заявок. Перегляньте <Link href="/games" style={{ color: 'var(--success)' }}>відкриті ігри</Link>.
               </p>
             ) : (
               <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -357,7 +357,7 @@ export default function ProfilePageClient() {
             )}
             {(user.role === 'GAME_MASTER' || user.role === 'ADMIN') && (
               <Link href="/my/games" style={{
-                display: 'inline-block', marginTop: 16, fontSize: 14, color: '#10b981', fontWeight: 600, textDecoration: 'none',
+                display: 'inline-block', marginTop: 16, fontSize: 14, color: 'var(--success)', fontWeight: 600, textDecoration: 'none',
               }}>
                 Керувати моїми іграми →
               </Link>
@@ -414,7 +414,7 @@ export default function ProfilePageClient() {
             background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.25)',
             borderRadius: 16, padding: '24px 28px', marginBottom: 20,
           }}>
-            <h3 style={{ fontSize: 16, fontWeight: 700, color: '#f87171', marginBottom: 8 }}>Видалення акаунта</h3>
+            <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--danger)', marginBottom: 8 }}>Видалення акаунта</h3>
             <p style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 20, lineHeight: 1.6 }}>
               Ця дія повністю видалить ваш акаунт і пов&apos;язані персональні дані. Відновити акаунт буде неможливо.
             </p>
@@ -446,14 +446,14 @@ export default function ProfilePageClient() {
                 </p>
               </div>
               {deleteError && (
-                <div style={{ padding: '8px 12px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: '#ef4444' }}>
+                <div style={{ padding: '8px 12px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: 'var(--danger)' }}>
                   {deleteError}
                 </div>
               )}
               <button type="submit" disabled={deleteSaving} style={{
                 alignSelf: 'flex-start', padding: '10px 22px', borderRadius: 8,
                 border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.12)',
-                color: '#f87171', fontWeight: 700, fontSize: 14,
+                color: 'var(--danger)', fontWeight: 700, fontSize: 14,
                 cursor: deleteSaving ? 'wait' : 'pointer',
               }}>
                 {deleteSaving ? 'Видаляю…' : 'Видалити акаунт'}
@@ -465,7 +465,7 @@ export default function ProfilePageClient() {
             {(user.role === 'ADMIN' || user.role === 'EDITOR') && (
               <Link href="/admin" style={{
                 padding: '10px 20px', borderRadius: 8, background: 'rgba(245,158,11,0.1)',
-                border: '1px solid rgba(245,158,11,0.25)', color: '#f59e0b', textDecoration: 'none',
+                border: '1px solid rgba(245,158,11,0.25)', color: 'var(--accent-text)', textDecoration: 'none',
                 fontSize: 14, fontWeight: 600,
               }}>
                 Адмін-панель
@@ -473,7 +473,7 @@ export default function ProfilePageClient() {
             )}
             <button type="button" onClick={() => void logout().then(() => router.push('/'))} style={{
               padding: '10px 20px', borderRadius: 8, border: '1px solid rgba(239,68,68,0.3)',
-              background: 'transparent', color: '#f87171', fontSize: 14, fontWeight: 600, cursor: 'pointer',
+              background: 'transparent', color: 'var(--danger)', fontSize: 14, fontWeight: 600, cursor: 'pointer',
             }}>
               Вийти
             </button>

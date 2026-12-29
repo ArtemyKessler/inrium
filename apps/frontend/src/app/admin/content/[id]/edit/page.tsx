@@ -67,8 +67,8 @@ function AdminContentEditContent() {
         <Header />
         <main style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
           <div style={{ textAlign: 'center', maxWidth: 440 }}>
-            <p style={{ fontSize: 16, color: '#ef4444', marginBottom: 20 }}>{fetchError}</p>
-            <Link href="/admin/content" style={{ color: '#f59e0b', textDecoration: 'none', fontWeight: 600 }}>
+            <p style={{ fontSize: 16, color: 'var(--danger)', marginBottom: 20 }}>{fetchError}</p>
+            <Link href="/admin/content" style={{ color: 'var(--accent-text)', textDecoration: 'none', fontWeight: 600 }}>
               ← Назад до списку
             </Link>
           </div>
@@ -113,7 +113,7 @@ function AdminContentEditContent() {
                     background: 'rgba(16,185,129,0.1)',
                     border: '1px solid rgba(16,185,129,0.3)',
                     borderRadius: 8,
-                    color: '#10b981',
+                    color: 'var(--success)',
                     fontSize: 13,
                     fontWeight: 600,
                     textDecoration: 'none',
@@ -131,7 +131,7 @@ function AdminContentEditContent() {
                   background: 'rgba(239,68,68,0.08)',
                   border: '1px solid rgba(239,68,68,0.3)',
                   borderRadius: 8,
-                  color: '#ef4444',
+                  color: 'var(--danger)',
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: deleting ? 'not-allowed' : 'pointer',

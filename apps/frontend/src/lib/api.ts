@@ -500,6 +500,7 @@ export interface HomeStats {
   systems: number;
   help: number;
   games: number;
+  communities: number;
 }
 
 export interface HelpItem {
@@ -519,6 +520,7 @@ export interface HomeData {
   systems: GameSystem[];
   helpItems: HelpItem[];
   games: GameListItem[];
+  communities: Pick<Community, 'id' | 'name' | 'slug' | 'description' | 'coverImageUrl' | 'coverPositionX' | 'coverPositionY' | 'coverScale'>[];
   stats: HomeStats;
 }
 
@@ -537,6 +539,125 @@ export async function apiGetHomeBlocks(): Promise<HomePageBlock[]> {
 
 export async function apiGetHome(): Promise<HomeData> {
   return apiFetch<HomeData>('/home', { cache: 'no-store' });
+}
+
+export interface HomeBannerData {
+  imageUrl: string | null;
+  coverPositionX: number;
+  coverPositionY: number;
+  coverScale: number;
+  /** Окреме зображення для телефона; null — основне з мобільним кадром. */
+  mobileImageUrl: string | null;
+  mobileCoverPositionX: number;
+  mobileCoverPositionY: number;
+  mobileCoverScale: number;
+  badge: string | null;
+  title: string;
+  description: string | null;
+  primaryButtonText: string | null;
+  primaryButtonUrl: string | null;
+  secondaryButtonText: string | null;
+  secondaryButtonUrl: string | null;
+  layout?: string;
+  textAlign?: string;
+  mobileTextAlign?: string;
+  verticalAlign?: string;
+  textWidth?: number;
+  titleSize?: string;
+  mobileTitleSize?: string;
+  textColor?: string;
+  textGap?: string;
+  contentPadding?: string;
+  desktopHeight?: number;
+  mobileHeight?: number;
+  badgeVisible?: boolean;
+  titleVisible?: boolean;
+  descriptionVisible?: boolean;
+  overlayEnabled?: boolean;
+  overlayOpacity?: number;
+  overlayDirection?: string;
+  overlayColor?: string;
+  backgroundColor?: string;
+  primaryButtonVisible?: boolean;
+  secondaryButtonVisible?: boolean;
+  primaryButtonStyle?: string;
+  secondaryButtonStyle?: string;
+  primaryButtonOrder?: number;
+  secondaryButtonOrder?: number;
+  primaryButtonNewTab?: boolean;
+  secondaryButtonNewTab?: boolean;
+}
+
+export interface HomeBannerAdmin extends HomeBannerData {
+  isActive: boolean;
+  updatedAt: string;
+}
+
+export type SaveHomeBannerPayload = Record<
+  | 'imageUrl' | 'mobileImageUrl' | 'badge' | 'title' | 'description'
+  | 'primaryButtonText' | 'primaryButtonUrl' | 'secondaryButtonText' | 'secondaryButtonUrl',
+  string
+> & Pick<
+  HomeBannerAdmin,
+  | 'isActive' | 'coverPositionX' | 'coverPositionY' | 'coverScale'
+  | 'mobileCoverPositionX' | 'mobileCoverPositionY' | 'mobileCoverScale'
+  | 'layout' | 'textAlign' | 'mobileTextAlign' | 'verticalAlign' | 'textWidth'
+  | 'titleSize' | 'mobileTitleSize' | 'textColor' | 'textGap' | 'contentPadding'
+  | 'desktopHeight' | 'mobileHeight' | 'badgeVisible' | 'titleVisible' | 'descriptionVisible'
+  | 'overlayEnabled' | 'overlayOpacity' | 'overlayDirection' | 'overlayColor' | 'backgroundColor'
+  | 'primaryButtonVisible' | 'secondaryButtonVisible' | 'primaryButtonStyle' | 'secondaryButtonStyle'
+  | 'primaryButtonOrder' | 'secondaryButtonOrder' | 'primaryButtonNewTab' | 'secondaryButtonNewTab'
+>;
+
+export interface HomeBannerSlidePublic {
+  id: string;
+  sortOrder: number;
+  document: import('@/lib/banner-document').BannerDocument;
+}
+
+export interface HomeBannerSlideAdmin extends HomeBannerSlidePublic {
+  visible: boolean;
+  draftDocument: import('@/lib/banner-document').BannerDocument;
+  publishedDocument: import('@/lib/banner-document').BannerDocument | null;
+  publishedAt: string | null;
+  updatedAt: string;
+}
+
+/** Опубліковані видимі слайди головної. */
+export async function apiGetHomeBannerSlides(): Promise<HomeBannerSlidePublic[]> {
+  return apiFetch<HomeBannerSlidePublic[]>('/home-banner', { cache: 'no-store' });
+}
+
+export async function apiListHomeBannerSlides(): Promise<HomeBannerSlideAdmin[]> {
+  return apiFetchAuth<HomeBannerSlideAdmin[]>('/home-banner/admin');
+}
+
+export async function apiCreateHomeBannerSlide(): Promise<HomeBannerSlideAdmin> {
+  return apiFetchAuth<HomeBannerSlideAdmin>('/home-banner/admin', { method: 'POST', body: '{}' });
+}
+
+export async function apiSaveHomeBannerDraft(id: string, document: import('@/lib/banner-document').BannerDocument): Promise<HomeBannerSlideAdmin> {
+  return apiFetchAuth<HomeBannerSlideAdmin>(`/home-banner/admin/${id}/draft`, { method: 'PUT', body: JSON.stringify({ document }) });
+}
+
+export async function apiPublishHomeBannerSlide(id: string): Promise<HomeBannerSlideAdmin> {
+  return apiFetchAuth<HomeBannerSlideAdmin>(`/home-banner/admin/${id}/publish`, { method: 'POST', body: '{}' });
+}
+
+export async function apiDuplicateHomeBannerSlide(id: string): Promise<HomeBannerSlideAdmin> {
+  return apiFetchAuth<HomeBannerSlideAdmin>(`/home-banner/admin/${id}/duplicate`, { method: 'POST', body: '{}' });
+}
+
+export async function apiPatchHomeBannerSlide(id: string, patch: { visible?: boolean; sortOrder?: number }): Promise<HomeBannerSlideAdmin> {
+  return apiFetchAuth<HomeBannerSlideAdmin>(`/home-banner/admin/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export async function apiReorderHomeBannerSlides(ids: string[]): Promise<HomeBannerSlideAdmin[]> {
+  return apiFetchAuth<HomeBannerSlideAdmin[]>('/home-banner/admin/reorder', { method: 'PUT', body: JSON.stringify({ ids }) });
+}
+
+export async function apiDeleteHomeBannerSlide(id: string): Promise<{ deleted: boolean }> {
+  return apiFetchAuth<{ deleted: boolean }>(`/home-banner/admin/${id}`, { method: 'DELETE' });
 }
 
 // ─── Search ───────────────────────────────────────────────────────────────────

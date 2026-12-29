@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg)', padding: 24 }}>
       <Link href="/" style={{ textDecoration: 'none', marginBottom: 32 }}>
-        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--accent)', textTransform: 'uppercase' }}>INRIUM</span>
+        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--accent-text)', textTransform: 'uppercase' }}>INRIUM</span>
       </Link>
       <div style={{ width: '100%', maxWidth: 420, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: '36px 32px' }}>
         <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>Скидання пароля</h1>
@@ -53,18 +53,18 @@ export default function ForgotPasswordPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               placeholder="name@example.com"
-              style={{ width: '100%', padding: '10px 14px', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', fontSize: 14, boxSizing: 'border-box' }}
+              style={{ width: '100%', padding: '10px 14px', background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', fontSize: 14, boxSizing: 'border-box' }}
             />
           </div>
           <CaptchaWidget onToken={setCaptchaToken} resetKey={captchaReset} />
-          {error && <div style={{ padding: '10px 14px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, fontSize: 13, color: '#f87171' }}>{error}</div>}
-          {message && <div style={{ padding: '10px 14px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 8, fontSize: 13, color: '#10b981' }}>{message}</div>}
-          <button type="submit" disabled={loading} style={{ padding: 11, background: loading ? 'var(--border)' : 'var(--accent)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer' }}>
+          {error && <div style={{ padding: '10px 14px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, fontSize: 13, color: 'var(--danger)' }}>{error}</div>}
+          {message && <div style={{ padding: '10px 14px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 8, fontSize: 13, color: 'var(--success)' }}>{message}</div>}
+          <button type="submit" disabled={loading} style={{ padding: 11, background: loading ? 'var(--border)' : 'var(--accent-solid)', color: loading ? 'var(--text-muted)' : 'var(--accent-on)', border: 'none', borderRadius: 8, fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer' }}>
             {loading ? 'Надсилаємо…' : 'Надіслати посилання'}
           </button>
         </form>
         <p style={{ marginTop: 20, fontSize: 13 }}>
-          <Link href="/login" style={{ color: 'var(--accent)', textDecoration: 'none' }}>← Повернутися до входу</Link>
+          <Link href="/login" style={{ color: 'var(--accent-text)', textDecoration: 'none' }}>← Повернутися до входу</Link>
         </p>
       </div>
     </div>

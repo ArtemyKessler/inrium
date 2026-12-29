@@ -61,7 +61,7 @@ export default async function GameDetailPage({ params }: Props) {
     <>
       <Header />
       <main style={{ maxWidth: 800, margin: '0 auto', padding: '40px 24px 80px' }}>
-        <Link href="/games" style={{ color: '#f7971f', fontSize: 13, textDecoration: 'none' }}>
+        <Link href="/games" style={{ color: 'var(--accent-text)', fontSize: 13, textDecoration: 'none' }}>
           ← Усі ігри
         </Link>
 
@@ -77,7 +77,7 @@ export default async function GameDetailPage({ params }: Props) {
         )}
 
         <h1 style={{ fontSize: 32, fontWeight: 800, margin: '16px 0 8px' }}>{game.title}</h1>
-        <p style={{ color: '#10b981', fontSize: 14, marginBottom: 24 }}>
+        <p style={{ color: 'var(--success)', fontSize: 14, marginBottom: 24 }}>
           {recruitmentStatusLabel(game.status)}
         </p>
 
@@ -97,14 +97,14 @@ export default async function GameDetailPage({ params }: Props) {
           <div>📅 <strong style={{ color: 'var(--text)' }}>{formatDate(game.startsAt)}</strong></div>
           <div>
             🧙 Майстер:{' '}
-            <Link href={`/users/${game.master.id}`} style={{ color: '#f7971f' }}>
+            <Link href={`/users/${game.master.id}`} style={{ color: 'var(--accent-text)' }}>
               {game.master.displayName}
             </Link>
           </div>
           {game.gameSystem && (
             <div>
               🎲 Система:{' '}
-              <Link href={`/systems/${game.gameSystem.slug}`} style={{ color: '#a78bfa' }}>
+              <Link href={`/systems/${game.gameSystem.slug}`} style={{ color: 'var(--accent-text)' }}>
                 {game.gameSystem.title}
               </Link>
             </div>
@@ -142,7 +142,7 @@ export default async function GameDetailPage({ params }: Props) {
                   }}
                 >
                   Гравець:{' '}
-                  <Link href={`/users/${app.user.id}`} style={{ color: '#f7971f', fontWeight: 600, textDecoration: 'none' }}>
+                  <Link href={`/users/${app.user.id}`} style={{ color: 'var(--accent-text)', fontWeight: 600, textDecoration: 'none' }}>
                     {app.user.displayName}
                   </Link>
                 </li>

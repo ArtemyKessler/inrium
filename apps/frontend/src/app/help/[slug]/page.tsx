@@ -79,7 +79,7 @@ export default async function HelpSlugPage({ params }: Props) {
 
           {/* Type badge + meta */}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#f7971f', background: 'rgba(247,151,31,0.12)', border: '1px solid rgba(247,151,31,0.25)', padding: '3px 12px', borderRadius: 20 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--accent-text)', background: 'rgba(247,151,31,0.12)', border: '1px solid rgba(247,151,31,0.25)', padding: '3px 12px', borderRadius: 20 }}>
               📖 Довідка
             </span>
             {item.category && (
@@ -95,18 +95,18 @@ export default async function HelpSlugPage({ params }: Props) {
           </div>
 
           {/* Title */}
-          <h1 style={{ fontSize: 'clamp(22px, 4vw, 34px)', fontWeight: 900, color: '#f1f5f9', lineHeight: 1.2, marginBottom: 18, letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: 'clamp(22px, 4vw, 34px)', fontWeight: 900, color: 'var(--text)', lineHeight: 1.2, marginBottom: 18, letterSpacing: '-0.02em' }}>
             {item.title}
           </h1>
 
           {/* Excerpt */}
           {item.excerpt && (
-            <p style={{ fontSize: 16, color: '#94a3b8', lineHeight: 1.7, marginBottom: 28, paddingLeft: 16, borderLeft: '3px solid #f7971f', fontStyle: 'italic' }}>
+            <p style={{ fontSize: 16, color: 'var(--text-dim)', lineHeight: 1.7, marginBottom: 28, paddingLeft: 16, borderLeft: '3px solid var(--accent-solid)', fontStyle: 'italic' }}>
               {item.excerpt}
             </p>
           )}
 
-          <hr style={{ border: 'none', borderTop: '1px solid #1e1e32', marginBottom: 28 }} />
+          <hr style={{ border: 'none', borderTop: '1px solid var(--border)', marginBottom: 28 }} />
 
           {/* Markdown content */}
           <article>
@@ -115,7 +115,7 @@ export default async function HelpSlugPage({ params }: Props) {
 
           {/* Tags */}
           {item.tags.length > 0 && (
-            <div style={{ marginTop: 32, paddingTop: 20, borderTop: '1px solid #1e1e32' }}>
+            <div style={{ marginTop: 32, paddingTop: 20, borderTop: '1px solid var(--border)' }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10 }}>Теги</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {item.tags.map(({ tag }) => (
@@ -142,7 +142,7 @@ export default async function HelpSlugPage({ params }: Props) {
                         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 2 }}>{r.title}</div>
                         {r.excerpt && <div style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 480 }}>{r.excerpt}</div>}
                       </div>
-                      <span style={{ color: '#f7971f', fontSize: 16, flexShrink: 0 }}>→</span>
+                      <span style={{ color: 'var(--accent-text)', fontSize: 16, flexShrink: 0 }}>→</span>
                     </div>
                   </Link>
                 ))}
@@ -152,7 +152,7 @@ export default async function HelpSlugPage({ params }: Props) {
 
           {/* Back link */}
           <div style={{ marginTop: 36 }}>
-            <Link href="/help" style={{ fontSize: 14, color: '#f7971f', textDecoration: 'none', fontWeight: 600 }}>
+            <Link href="/help" style={{ fontSize: 14, color: 'var(--accent-text)', textDecoration: 'none', fontWeight: 600 }}>
               ← Назад до довідки
             </Link>
           </div>

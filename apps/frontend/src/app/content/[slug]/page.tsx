@@ -77,7 +77,7 @@ export default async function ContentSlugPage({ params }: Props) {
     related = r.items.filter((i) => i.id !== item.id).slice(0, 3);
   } catch { /* non-critical */ }
 
-  const typeColor = TYPE_COLOR[item.type] ?? '#a78bfa';
+  const typeColor = TYPE_COLOR[item.type] ?? 'var(--accent-text)';
   const typeLabel = TYPE_LABEL[item.type] ?? item.type;
   const typeHref = TYPE_HREF[item.type] ?? '/';
   const publishedDate = formatDate(item.publishedAt ?? item.createdAt);
@@ -119,7 +119,7 @@ export default async function ContentSlugPage({ params }: Props) {
               {typeLabel}
             </span>
             {item.isFeatured && (
-              <span style={{ fontSize: 11, fontWeight: 600, color: '#a78bfa', background: 'rgba(139,92,246,0.1)', border: '1px solid rgba(139,92,246,0.25)', padding: '3px 10px', borderRadius: 20 }}>
+              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-text)', background: 'rgba(255,218,85,0.14)', border: '1px solid rgba(255,218,85,0.35)', padding: '3px 10px', borderRadius: 20 }}>
                 ★ Обране
               </span>
             )}
@@ -139,19 +139,19 @@ export default async function ContentSlugPage({ params }: Props) {
           )}
 
           {/* Title */}
-          <h1 style={{ fontSize: 'clamp(24px, 4vw, 36px)', fontWeight: 900, color: '#f1f5f9', lineHeight: 1.2, marginBottom: 20, letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: 'clamp(24px, 4vw, 36px)', fontWeight: 900, color: 'var(--text)', lineHeight: 1.2, marginBottom: 20, letterSpacing: '-0.02em' }}>
             {item.title}
           </h1>
 
           {/* Excerpt */}
           {item.excerpt && (
-            <p style={{ fontSize: 17, color: '#94a3b8', lineHeight: 1.7, marginBottom: 32, paddingLeft: 16, borderLeft: `3px solid ${typeColor}`, fontStyle: 'italic' }}>
+            <p style={{ fontSize: 17, color: 'var(--text-dim)', lineHeight: 1.7, marginBottom: 32, paddingLeft: 16, borderLeft: `3px solid ${typeColor}`, fontStyle: 'italic' }}>
               {item.excerpt}
             </p>
           )}
 
           {/* Divider */}
-          <hr style={{ border: 'none', borderTop: '1px solid #1e1e32', marginBottom: 32 }} />
+          <hr style={{ border: 'none', borderTop: '1px solid var(--border)', marginBottom: 32 }} />
 
           {/* Content — markdown */}
           <article>
@@ -160,7 +160,7 @@ export default async function ContentSlugPage({ params }: Props) {
 
           {/* Tags */}
           {item.tags.length > 0 && (
-            <div style={{ marginTop: 36, paddingTop: 24, borderTop: '1px solid #1e1e32' }}>
+            <div style={{ marginTop: 36, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10 }}>Теги</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {item.tags.map(({ tag }) => (

@@ -21,6 +21,7 @@ export const HOME_BLOCK_TYPE_LABEL: Record<string, string> = {
   GAMES: 'Ігрові сесії',
   GAME_SYSTEMS: 'Ігрові системи',
   HELP: 'Довідка',
+  COMMUNITIES: 'Спільноти',
 };
 
 export function roleLabel(role: string): string {

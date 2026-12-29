@@ -36,6 +36,8 @@ pnpm --filter @inrium/backend test --runInBand
 | `tests/http.test.ts` | CSRF header, credentials, no localStorage tokens, refresh single-flight |
 | `tests/markdown-xss.test.tsx` | Небезпечний HTML у markdown |
 | `tests/auth-redirect.test.ts` | Guard redirect |
+| `tests/home-page.test.tsx` | Секції головної, картка гри, посилання шапки за ролями |
+| `tests/home-banner.test.tsx` | Банер: рендер, кадри, форма, безпечні посилання |
 
 ```bash
 pnpm --filter @inrium/frontend test
@@ -49,6 +51,10 @@ pnpm --filter @inrium/frontend lint
 |------|-------------|--------|
 | `e2e/auth.spec.ts` | Публічні сторінки, login/register, HttpOnly cookies, logout | Потрібен живий стек `E2E_BASE_URL` |
 | `e2e/admin.spec.ts` | Реальні лічильники адмінки | Skip без `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD` → **NOT RUN**, не PASS |
+| `e2e/home.spec.ts` | Головна на 320–1440px: переповнення, навігація, бургер, клавіатура, контраст, шапка за ролями | Лише читання |
+| `e2e/home-admin.spec.ts` | Банер і секції через адмінку | **Змінює банер і секції**: лише тимчасовий стек. Skip без `E2E_EDITOR_EMAIL`/`E2E_EDITOR_PASSWORD` |
+
+`E2E_CHANNEL=msedge` запускає тести в системному Edge замість завантаженого Chromium.
 
 CI job `e2e` піднімає Docker stack, `scripts/smoke-api.mjs`, потім Playwright.
 

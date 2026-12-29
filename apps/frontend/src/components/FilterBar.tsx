@@ -20,7 +20,7 @@ interface Props {
   accentColor?: string;
 }
 
-export default function FilterBar({ fields, activeValues, accentColor = '#a78bfa' }: Props) {
+export default function FilterBar({ fields, activeValues, accentColor = 'var(--accent-text)' }: Props) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -55,12 +55,12 @@ export default function FilterBar({ fields, activeValues, accentColor = '#a78bfa
                 onChange={(e) => updateParam(field.param, e.target.value)}
                 style={{
                   background: 'var(--bg-card)',
-                  border: `1px solid ${current ? accentColor + '60' : 'var(--border)'}`,
+                  border: `1px solid ${current ? `color-mix(in srgb, ${accentColor} 45%, transparent)` : 'var(--border)'}`,
                   borderRadius: 8, color: 'var(--text)', fontSize: 13,
                   padding: '7px 32px 7px 12px', outline: 'none', minWidth: 180,
                 }}
                 onFocus={(e) => { (e.target as HTMLInputElement).style.borderColor = accentColor; }}
-                onBlur={(e) => { (e.target as HTMLInputElement).style.borderColor = current ? accentColor + '60' : 'var(--border)'; }}
+                onBlur={(e) => { (e.target as HTMLInputElement).style.borderColor = current ? `color-mix(in srgb, ${accentColor} 45%, transparent)` : 'var(--border)'; }}
               />
               {current && (
                 <button onClick={() => updateParam(field.param, '')} type="button"
@@ -80,7 +80,7 @@ export default function FilterBar({ fields, activeValues, accentColor = '#a78bfa
             onChange={(e) => updateParam(field.param, e.target.value)}
             style={{
               background: 'var(--bg-card)',
-              border: `1px solid ${current ? accentColor + '60' : 'var(--border)'}`,
+              border: `1px solid ${current ? `color-mix(in srgb, ${accentColor} 45%, transparent)` : 'var(--border)'}`,
               borderRadius: 8, color: current ? 'var(--text)' : 'var(--text-muted)',
               fontSize: 13, padding: '7px 12px', outline: 'none', cursor: 'pointer',
               appearance: 'none', paddingRight: 28,

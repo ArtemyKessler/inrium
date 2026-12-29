@@ -52,7 +52,7 @@ export default function RegisterPage() {
   const inputStyle: React.CSSProperties = {
     width: '100%',
     padding: '10px 14px',
-    background: 'rgba(255,255,255,0.04)',
+    background: 'var(--input-bg)',
     border: '1px solid var(--border)',
     borderRadius: 8,
     color: 'var(--text)',
@@ -82,7 +82,7 @@ export default function RegisterPage() {
       }}
     >
       <Link href="/" style={{ textDecoration: 'none', marginBottom: 32 }}>
-        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--accent)', textTransform: 'uppercase' }}>
+        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '0.12em', color: 'var(--accent-text)', textTransform: 'uppercase' }}>
           INRIUM
         </span>
       </Link>
@@ -105,7 +105,7 @@ export default function RegisterPage() {
             <p style={{ fontSize: 14, color: 'var(--text-dim)', lineHeight: 1.6, marginBottom: 20 }}>
               {doneMessage}
             </p>
-            <Link href="/login" style={{ color: 'var(--accent)', textDecoration: 'none', fontSize: 14 }}>
+            <Link href="/login" style={{ color: 'var(--accent-text)', textDecoration: 'none', fontSize: 14 }}>
               Перейти до входу →
             </Link>
           </div>
@@ -116,7 +116,7 @@ export default function RegisterPage() {
         </h1>
         <p style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 28 }}>
           Вже є акаунт?{' '}
-          <Link href="/login" style={{ color: 'var(--accent)', textDecoration: 'none' }}>Увійти</Link>
+          <Link href="/login" style={{ color: 'var(--accent-text)', textDecoration: 'none' }}>Увійти</Link>
         </p>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -177,7 +177,7 @@ export default function RegisterPage() {
               border: '1px solid rgba(239,68,68,0.3)',
               borderRadius: 8,
               fontSize: 13,
-              color: '#f87171',
+              color: 'var(--danger)',
             }}>
               {error}
             </div>
@@ -189,8 +189,8 @@ export default function RegisterPage() {
             style={{
               marginTop: 4,
               padding: '11px',
-              background: submitting ? 'var(--border)' : 'var(--accent)',
-              color: '#fff',
+              background: submitting ? 'var(--border)' : 'var(--accent-solid)',
+              color: submitting ? 'var(--text-muted)' : 'var(--accent-on)',
               border: 'none',
               borderRadius: 8,
               fontSize: 15,
@@ -203,9 +203,9 @@ export default function RegisterPage() {
 
           <p style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.5 }}>
             Реєструючись, ви погоджуєтесь з{' '}
-            <Link href="/terms" style={{ color: 'var(--accent)', textDecoration: 'none' }}>умовами використання</Link>{' '}
+            <Link href="/terms" style={{ color: 'var(--accent-text)', textDecoration: 'none' }}>умовами використання</Link>{' '}
             та{' '}
-            <Link href="/privacy" style={{ color: 'var(--accent)', textDecoration: 'none' }}>політикою приватності</Link>{' '}
+            <Link href="/privacy" style={{ color: 'var(--accent-text)', textDecoration: 'none' }}>політикою приватності</Link>{' '}
             платформи (чернетки документів).
           </p>
         </form>
