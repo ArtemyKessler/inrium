@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { formatKyivDate, formatKyivDateTime } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import VisitorTime from '@/components/VisitorTime';
 import ImageUpload from '@/components/ImageUpload';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -20,7 +22,7 @@ import {
   type BookmarkItem,
   type MyGameApplication,
 } from '@/lib/api';
-import { APPLICATION_STATUS_COLOR, APPLICATION_STATUS_LABEL, formatGameDate } from '@/lib/game-labels';
+import { APPLICATION_STATUS_COLOR, APPLICATION_STATUS_LABEL } from '@/lib/game-labels';
 
 const ROLE_LABEL: Record<string, string> = {
   ADMIN: 'Адміністратор',
@@ -215,7 +217,7 @@ export default function ProfilePageClient() {
 
   const avatarSrc = resolveMediaUrl(user.avatarUrl);
   const joinedDate = user.createdAt
-    ? new Date(user.createdAt).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? formatKyivDate(user.createdAt)
     : '—';
 
   return (
@@ -348,7 +350,10 @@ export default function ProfilePageClient() {
                       </Link>
                       <div style={{ display: 'flex', gap: 10, marginTop: 6, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-muted)' }}>
                         <span style={{ color, fontWeight: 600 }}>{APPLICATION_STATUS_LABEL[app.status]}</span>
-                        <span>{formatGameDate(app.game.startsAt)}</span>
+                        <div>
+                          {formatKyivDateTime(app.game.startsAt)}
+                          <VisitorTime value={app.game.startsAt} />
+                        </div>
                       </div>
                     </li>
                   );

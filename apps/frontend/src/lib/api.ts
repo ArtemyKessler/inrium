@@ -820,7 +820,7 @@ export interface CreateGamePayload {
   description: string;
   status?: GameStatus;
   maxPlayers?: number;
-  startsAt?: string;
+  startsAt?: string | null;
   gameSystemId?: string;
   coverImageUrl?: string;
   coverPositionX?: number;

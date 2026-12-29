@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { formatKyivDate } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import MarkdownContent from '@/components/MarkdownContent';
@@ -36,11 +37,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-function formatDate(d: string | null) {
-  if (!d) return '';
-  return new Date(d).toLocaleDateString('uk-UA', { year: 'numeric', month: 'long', day: 'numeric' });
-}
-
 interface Props {
   params: Promise<{ slug: string }>;
 }
@@ -57,7 +53,7 @@ export default async function HelpSlugPage({ params }: Props) {
     related = r.items.filter((i) => i.id !== item.id).slice(0, 3);
   } catch { /* non-critical */ }
 
-  const publishedDate = formatDate(item.publishedAt ?? item.createdAt);
+  const publishedDate = formatKyivDate(item.publishedAt ?? item.createdAt);
 
   return (
     <>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { formatKyivDateTime } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import PaginationWrapper from '@/components/PaginationWrapper';
@@ -21,17 +22,6 @@ const STATUS_LABEL: Record<string, string> = {
   IN_PROGRESS: 'Триває',
   FINISHED: 'Завершена',
 };
-
-function formatDate(d: string | null) {
-  if (!d) return 'Дата уточнюється';
-  return new Date(d).toLocaleString('uk-UA', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 function GameCard({ game }: { game: GameListItem }) {
   const playersLine = formatApprovedPlayerNames(game.approvedPlayers ?? []);
@@ -97,7 +87,7 @@ function GameCard({ game }: { game: GameListItem }) {
           {game.description}
         </p>
         <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-          <div>📅 {formatDate(game.startsAt)}</div>
+          <div>📅 {formatKyivDateTime(game.startsAt)}</div>
           <div style={{ marginTop: 4 }}>
             🧙 {game.master.displayName}
             {game.maxPlayers != null && ` · Гравці: ${game.approvedCount} / ${game.maxPlayers}`}

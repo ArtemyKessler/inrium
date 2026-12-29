@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { formatKyivDate } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import FilterBar from '@/components/FilterBar';
@@ -20,11 +21,6 @@ export const metadata: Metadata = {
   },
 };
 
-function formatDate(d: string | null) {
-  if (!d) return '';
-  return new Date(d).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
 function NewsCard({ item }: { item: ContentItem }) {
   return (
     <Link href={`/content/${item.slug}`} style={{ textDecoration: 'none', display: 'block' }}>
@@ -43,7 +39,7 @@ function NewsCard({ item }: { item: ContentItem }) {
             Новини
           </span>
           {item.isFeatured && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-text)' }}>★ Обране</span>}
-          <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>{formatDate(item.publishedAt ?? item.createdAt)}</span>
+          <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>{formatKyivDate(item.publishedAt ?? item.createdAt)}</span>
         </div>
         <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', marginBottom: 8, lineHeight: 1.35 }}>{item.title}</h2>
         {item.excerpt && <p className="line-clamp-2" style={{ fontSize: 14, color: 'var(--text-dim)', lineHeight: 1.6 }}>{item.excerpt}</p>}

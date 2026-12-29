@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { formatKyivDateTime } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import VisitorTime from '@/components/VisitorTime';
 import { apiDeleteGame, apiGetMyGames, type MyGameItem } from '@/lib/api';
-import { formatGameDate, GAME_STATUS_LABEL } from '@/lib/game-labels';
+import { GAME_STATUS_LABEL } from '@/lib/game-labels';
 import { formatApiError } from '@/lib/formatApiError';
 
 export default function MyGamesPageClient() {
@@ -90,11 +92,12 @@ export default function MyGamesPageClient() {
                     </span>
                   </div>
                   <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-                    {formatGameDate(game.startsAt)}
+                    {formatKyivDateTime(game.startsAt)}
                     {game.maxPlayers != null && ` · ${game.approvedCount}/${game.maxPlayers} гравців`}
                     {game.pendingApplicationCount > 0 && (
                       <span style={{ color: 'var(--accent-text)' }}> · {game.pendingApplicationCount} нових заявок</span>
                     )}
+                    <VisitorTime value={game.startsAt} />
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
