@@ -1053,3 +1053,51 @@ export async function apiUpdateCommunity(
 export async function apiDeleteCommunity(id: string): Promise<void> {
   await apiFetchAuth<void>(`/communities/${id}`, { method: 'DELETE' });
 }
+
+// ─── Notifications ────────────────────────────────────────────────────────────
+
+export type NotificationType =
+  | 'APPLICATION_SUBMITTED'
+  | 'APPLICATION_WITHDRAWN'
+  | 'APPLICATION_APPROVED'
+  | 'APPLICATION_REJECTED'
+  | 'PLAYER_REMOVED'
+  | 'GAME_RESCHEDULED'
+  | 'GAME_CANCELLED';
+
+export interface NotificationItem {
+  id: string;
+  type: NotificationType;
+  gameTitle: string;
+  playerName: string | null;
+  previousStartsAt: string | null;
+  startsAt: string | null;
+  /** Причина відмови, виключення чи скасування, якщо майстер її вказав. */
+  reason: string | null;
+  url: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationPage {
+  items: NotificationItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export async function apiGetNotifications(page = 1): Promise<NotificationPage> {
+  return apiFetchAuth<NotificationPage>(`/notifications?page=${page}&take=20`);
+}
+
+export async function apiGetUnreadNotifications(): Promise<{ count: number }> {
+  return apiFetchAuth<{ count: number }>('/notifications/unread-count');
+}
+
+/** Без списку позначає прочитаними всі сповіщення. Повертає, скільки лишилось. */
+export async function apiReadNotifications(ids?: string[]): Promise<{ count: number }> {
+  return apiFetchAuth<{ count: number }>('/notifications/read', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}

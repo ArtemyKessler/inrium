@@ -13,6 +13,7 @@ interface Item {
   previousStartsAt: string | null;
   startsAt: string | null;
   url: string;
+  reason: string | null;
   readAt: string | null;
 }
 
@@ -43,8 +44,8 @@ describe('Сповіщення про заявки та ігри', () => {
     expect(res.status).toBe(201);
     return res.data<{ id: string }>().id;
   };
-  const decide = (appId: string, action: string, who = master) =>
-    who.client.patch(`/api/games/${game.id}/applications/${appId}/${action}`);
+  const decide = (appId: string, action: string, who = master, body: object = {}) =>
+    who.client.patch(`/api/games/${game.id}/applications/${appId}/${action}`, body);
 
   it('майстер дізнається про заявку, автор дії сповіщення не отримує', async () => {
     await apply();
@@ -68,6 +69,13 @@ describe('Сповіщення про заявки та ігри', () => {
     expect(await items(player.client)).toEqual([
       expect.objectContaining({ type, url: '/my/applications' }),
     ]);
+  });
+
+  it('причину бачить гравець, а текст заявки в сповіщення майстра не потрапляє', async () => {
+    const appId = await apply();
+    await decide(appId, 'reject', master, { reason: 'Набрали досвідчених' });
+    expect(await items(player.client)).toEqual([expect.objectContaining({ reason: 'Набрали досвідчених' })]);
+    expect(await items(master.client)).toEqual([expect.objectContaining({ reason: null })]);
   });
 
   it('гравець дізнається про виключення, майстер про відкликання', async () => {

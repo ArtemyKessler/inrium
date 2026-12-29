@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { GameEvent, Prisma } from '@prisma/client';
+import { GameEventType, type GameEvent, type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { notificationPath } from './notification-path';
 
@@ -8,6 +8,13 @@ export interface NotifyInput {
   gameTitle: string;
   recipientIds: string[];
 }
+
+/** У цих подіях note — причина майстра, а не текст гравця. */
+const WITH_REASON: GameEventType[] = [
+  GameEventType.APPLICATION_REJECTED,
+  GameEventType.PLAYER_REMOVED,
+  GameEventType.GAME_CANCELLED,
+];
 
 @Injectable()
 export class NotificationsService {
@@ -35,6 +42,7 @@ export class NotificationsService {
             select: {
               type: true,
               data: true,
+              note: true,
               game: { select: { id: true, slug: true, status: true, masterId: true } },
               application: { select: { user: { select: { displayName: true } } } },
             },
@@ -56,6 +64,7 @@ export class NotificationsService {
           playerName: event.application?.user.displayName ?? null,
           previousStartsAt: data.previousStartsAt ?? null,
           startsAt: data.startsAt ?? null,
+          reason: WITH_REASON.includes(event.type) ? event.note : null,
           url: notificationPath(event.type, event.game, event.game.masterId === userId),
         };
       }),
