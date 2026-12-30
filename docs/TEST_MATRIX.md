@@ -56,7 +56,8 @@ pnpm --filter @inrium/frontend lint
 | `e2e/auth.spec.ts` | Публічні сторінки, login/register, HttpOnly cookies, logout | Потрібен живий стек `E2E_BASE_URL` |
 | `e2e/admin.spec.ts` | Реальні лічильники адмінки | Skip без `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD` → **NOT RUN**, не PASS |
 | `e2e/home.spec.ts` | Головна на 320–1440px: переповнення, навігація, бургер, клавіатура, контраст, шапка за ролями | Лише читання |
-| `e2e/game-time.spec.ts` | Час гри від форми майстра до публічних сторінок для відвідувача у Варшаві | **Створює гру**: лише тимчасовий стек. Skip без `E2E_MASTER_EMAIL`/`E2E_MASTER_PASSWORD` |
+| `e2e/game-time.spec.ts` | Час гри від форми майстра до публічних сторінок для відвідувача у Варшаві | **Створює гру**: лише тимчасовий стек. Skip без `E2E_MASTER_*` та `E2E_ADMIN_*` |
+| `e2e/platform-admin.spec.ts` | Права, перевірка першої гри, скарга, стаття автора, блокування, журнал | **Змінює дані**: лише тимчасовий стек. Skip без `E2E_ADMIN_*` |
 | `e2e/home-admin.spec.ts` | Банер і секції через адмінку | **Змінює банер і секції**: лише тимчасовий стек. Skip без `E2E_EDITOR_EMAIL`/`E2E_EDITOR_PASSWORD` |
 
 `E2E_CHANNEL=msedge` запускає тести в системному Edge замість завантаженого Chromium.

@@ -1,14 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoHorizontalOverflow, login, userMenu } from './support';
+import { ADMIN, approveGame, expectNoHorizontalOverflow, login, registerAndLogin, userMenu } from './support';
 
 /**
- * Повний шлях: заявка → майстер бачить → схвалення → гравець бачить → скасування. Потрібен GM-акаунт (seed):
- *   E2E_MASTER_EMAIL=... E2E_MASTER_PASSWORD=... pnpm --filter @inrium/frontend e2e notifications
+ * Повний шлях: заявка → майстер бачить → схвалення → гравець бачить → скасування. Потрібні GM та ADMIN (seed):
+ *   E2E_MASTER_EMAIL=... E2E_MASTER_PASSWORD=... E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... pnpm --filter @inrium/frontend e2e notifications
  * Без цих змінних тест пропускається (статус NOT RUN, а не PASS).
  */
 const GM_EMAIL = process.env.E2E_MASTER_EMAIL ?? '';
 const GM_PASSWORD = process.env.E2E_MASTER_PASSWORD ?? '';
-test.skip(!GM_EMAIL || !GM_PASSWORD, 'E2E_MASTER_EMAIL / E2E_MASTER_PASSWORD не задані');
+test.skip(!GM_EMAIL || !GM_PASSWORD || !ADMIN.email, 'E2E_MASTER_* / E2E_ADMIN_* не задані');
 
 const bell = (page: Page) => page.locator('header').getByRole('link', { name: /^Сповіщення/ });
 
@@ -28,14 +28,9 @@ test('майстер і гравець дізнаються про дії одн
   await gm.locator('button[type=submit]').click();
   await gm.waitForURL(/\/my\/games\/[^/]+\/edit/);
 
-  await player.goto('/register');
-  await player.locator('input[type=text]').first().fill(`Гравець ${stamp}`);
-  await player.locator('input[type=email]').fill(email);
-  await player.locator('input[type=password]').first().fill(password);
-  await player.locator('button[type=submit]').click();
-  await expect(player.getByTestId('register-done')).toBeVisible();
-  await login(player, email, password);
-  await player.waitForURL((url) => url.pathname !== '/login');
+  await approveGame(browser, title);
+
+  await registerAndLogin(player, `Гравець ${stamp}`, email, password);
   await expect(userMenu(player)).toBeVisible();
   await expect(bell(player)).toHaveAccessibleName('Сповіщення');
 

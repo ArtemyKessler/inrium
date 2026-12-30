@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { login } from './support';
+import { ADMIN, approveGame, login } from './support';
 
 /** Створює гру від імені майстра, тому лише на тимчасовому стеку. */
 const EMAIL = process.env.E2E_MASTER_EMAIL ?? '';
 const PASSWORD = process.env.E2E_MASTER_PASSWORD ?? '';
 const KYIV_TIME = '15 січня 2027 р. о 19:00 за Києвом';
 
-test.skip(!EMAIL || !PASSWORD, 'E2E_MASTER_EMAIL / E2E_MASTER_PASSWORD не задані');
+test.skip(!EMAIL || !PASSWORD || !ADMIN.email, 'E2E_MASTER_* / E2E_ADMIN_* не задані');
 test.use({ timezoneId: 'Europe/Warsaw' });
 
 test('19:00 у формі — це 19:00 за Києвом на всіх сторінках', async ({ page, browser }) => {
@@ -24,6 +24,8 @@ test('19:00 у формі — це 19:00 за Києвом на всіх сто�
   await page.locator('button[type=submit]').click();
   await expect(page).toHaveURL(/\/my\/games\/[^/]+\/edit$/);
   await expect(startsAt).toHaveValue('2027-01-15T19:00');
+
+  await approveGame(browser, title);
 
   await page.goto('/my/games');
   await expect(page.getByText(KYIV_TIME).first()).toBeVisible();
