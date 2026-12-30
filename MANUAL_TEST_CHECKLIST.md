@@ -116,6 +116,10 @@ Login: `admin@inrium.local`
 - [ ] `/users/[id]` — avatar fallback, роль українською
 - [ ] `/communities` — cover thumbnails
 - [ ] `/communities/[slug]` — cover або fallback
+- [ ] `/communities/[slug]` — приєднатися, відкликати заявку, вийти; лічильник змінюється після рішення
+- [ ] `/my/communities` — заявки, учасники, зняття тега, опис і обкладинка; без адміна кнопки вступу немає
+- [ ] Гра й стаття: поле «Спільнота» бачить лише учасник; тег веде на сторінку спільноти
+- [ ] `/my/communities/new` → `/admin/communities`: повернути з причиною, виправити, схвалити
 
 ---
 
