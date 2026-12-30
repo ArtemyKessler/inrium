@@ -1,4 +1,4 @@
-import { GameApplicationStatus, GameStatus, Prisma, PrismaClient, UserRole, UserStatus } from '@prisma/client';
+import { GameApplicationStatus, GameReviewStatus, GameStatus, Prisma, PrismaClient, UserRole, UserStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 import { assertTestDatabase } from './db-guard';
@@ -47,6 +47,7 @@ export interface CreateUserOptions {
   role?: UserRole;
   status?: UserStatus;
   emailVerified?: boolean;
+  isModerator?: boolean;
   displayName?: string;
 }
 
@@ -59,6 +60,7 @@ export async function createUser(prisma: PrismaClient, options: CreateUserOption
       role: options.role ?? UserRole.PLAYER,
       status: options.status ?? UserStatus.ACTIVE,
       emailVerified: options.emailVerified ?? true,
+      isModerator: options.isModerator ?? false,
     },
   });
 }
@@ -68,15 +70,19 @@ export async function createGame(
   masterId: string,
   options: Partial<Pick<Prisma.GameUncheckedCreateInput, 'title' | 'slug' | 'maxPlayers' | 'description'>> & {
     status?: GameStatus;
+    /** За замовчуванням опублікована гра вже перевірена. */
+    reviewStatus?: GameReviewStatus | null;
   } = {},
 ) {
   const slug = options.slug ?? uniq('game');
+  const status = options.status ?? GameStatus.OPEN;
   return prisma.game.create({
     data: {
       title: options.title ?? `Game ${slug}`,
       slug,
       description: options.description ?? 'Тестовий опис ігрової сесії для перевірок.',
-      status: options.status ?? GameStatus.OPEN,
+      status,
+      reviewStatus: options.reviewStatus ?? (status === GameStatus.DRAFT ? null : GameReviewStatus.APPROVED),
       maxPlayers: options.maxPlayers ?? 4,
       masterId,
     },

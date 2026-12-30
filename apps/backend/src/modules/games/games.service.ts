@@ -10,6 +10,7 @@ import {
   AdminActionType,
   GameApplicationStatus,
   GameEventType,
+  GameReviewStatus,
   GameStatus,
   Prisma,
   UserRole,
@@ -22,6 +23,8 @@ import { generateSlug } from '../content/utils/slug.util';
 import type { UserPublic } from '../auth/types/auth-response.type';
 import { AdminActionsService, type AdminActionInput } from '../admin-actions/admin-actions.service';
 import { GameEventsService } from './game-events.service';
+import { countConducted, GAMES_BEFORE_TRUST } from './game-review';
+import { isPublicGame, PUBLIC_GAME_STATUSES, PUBLIC_GAME_WHERE } from './game-visibility';
 import type { ApplyGameDto } from './dto/apply-game.dto';
 import type { CreateGameDto } from './dto/create-game.dto';
 import type { GameQueryDto } from './dto/game-query.dto';
@@ -92,12 +95,8 @@ function toPerson({ status, ...person }: Prisma.UserGetPayload<{ select: typeof 
   return { ...person, noProfile: status !== UserStatus.ACTIVE };
 }
 
-const PUBLIC_STATUSES: GameStatus[] = [
-  GameStatus.OPEN,
-  GameStatus.FULL,
-  GameStatus.IN_PROGRESS,
-  GameStatus.FINISHED,
-];
+/** Стан перевірки: його бачать лише майстер і адміни. */
+const REVIEW_SELECT = { reviewStatus: true, reviewReason: true } as const;
 
 const RECRUITMENT_STATUSES: GameStatus[] = [GameStatus.OPEN, GameStatus.FULL];
 
@@ -110,6 +109,9 @@ interface ApplicationChange {
   /** Чому це сталося, якщо не через звичайне рішення (наприклад, ACCOUNT_DELETED). */
   cause?: string;
 }
+
+/** Знята з публікації гра наступного разу публікується наново, з перевіркою, якщо вона ще потрібна. */
+const BACK_TO_DRAFT = { status: GameStatus.DRAFT, reviewStatus: null, changedAfterReview: false } as const;
 
 function canPublish(user: UserPublic): boolean {
   return user.role === UserRole.GAME_MASTER || user.role === UserRole.ADMIN;
@@ -161,11 +163,8 @@ function sameMinute(a: Date | null, b: Date | null): boolean {
 }
 
 /** Публічний список ігор — лише дозволені статуси; ігнорує DRAFT/CANCELLED з query. */
-function resolvePublicListStatus(status?: GameStatus): GameStatus | { in: GameStatus[] } {
-  if (status && PUBLIC_STATUSES.includes(status)) {
-    return status;
-  }
-  return { in: PUBLIC_STATUSES };
+function publicListWhere(status?: GameStatus): Prisma.GameWhereInput {
+  return status && PUBLIC_GAME_STATUSES.includes(status) ? { ...PUBLIC_GAME_WHERE, status } : PUBLIC_GAME_WHERE;
 }
 
 @Injectable()
@@ -182,7 +181,7 @@ export class GamesService {
     const skip = (page - 1) * limit;
 
     const where: Prisma.GameWhereInput = {
-      status: resolvePublicListStatus(status),
+      ...publicListWhere(status),
       ...(gameSystemId && { gameSystemId }),
       ...(search && {
         OR: [
@@ -250,6 +249,7 @@ export class GamesService {
         coverImageUrl: true,
         ...COVER_FOCUS_SELECT,
         status: true,
+        reviewStatus: true,
         maxPlayers: true,
         startsAt: true,
         createdAt: true,
@@ -269,10 +269,10 @@ export class GamesService {
         },
       },
     });
-    if (!game || !PUBLIC_STATUSES.includes(game.status)) {
+    if (!game || !isPublicGame(game)) {
       throw new NotFoundException('Гру не знайдено');
     }
-    const { applications, master, ...rest } = game;
+    const { applications, master, reviewStatus: _reviewStatus, ...rest } = game;
     return {
       ...rest,
       master: toPerson(master),
@@ -301,12 +301,14 @@ export class GamesService {
 
     const created = await this.prisma.$transaction(async (tx) => {
       await this.assertActive(tx, user.id);
+      const status = dto.status ?? GameStatus.DRAFT;
       return tx.game.create({
         data: {
           title: dto.title,
           slug,
           description: dto.description,
-          status: dto.status ?? GameStatus.DRAFT,
+          status,
+          ...(status !== GameStatus.DRAFT && (await this.publicationReview(tx, user))),
           maxPlayers: dto.maxPlayers,
           startsAt: dto.startsAt ? new Date(dto.startsAt) : null,
           masterId: user.id,
@@ -314,7 +316,7 @@ export class GamesService {
           coverImageUrl: dto.coverImageUrl || null,
           ...coverFocusCreateData(dto),
         },
-        select: GAME_SELECT,
+        select: { ...GAME_SELECT, ...REVIEW_SELECT },
       });
     });
     const { _count, ...rest } = created;
@@ -350,6 +352,7 @@ export class GamesService {
       const updated = await tx.game.update({
         where: { id },
         data: {
+          ...(await this.reviewAfterEdit(tx, before, dto, user)),
           ...(dto.title !== undefined && { title: dto.title }),
           ...(dto.slug !== undefined && { slug: dto.slug }),
           ...(dto.description !== undefined && { description: dto.description }),
@@ -380,6 +383,7 @@ export class GamesService {
           startsAt: true,
           createdAt: true,
           updatedAt: true,
+          ...REVIEW_SELECT,
           master: { select: { id: true, displayName: true, avatarUrl: true } },
           gameSystem: { select: { id: true, slug: true, title: true } },
         },
@@ -478,8 +482,8 @@ export class GamesService {
     return this.prisma.$transaction(async (tx) => {
       await this.assertActive(tx, user.id);
       const game = await this.findAndLockGame(tx, gameId);
-      if (!game || game.status !== GameStatus.OPEN) {
-        if (game?.status === GameStatus.FULL) {
+      if (!game || !isPublicGame(game) || game.status !== GameStatus.OPEN) {
+        if (game && isPublicGame(game) && game.status === GameStatus.FULL) {
           throw new ConflictException('Набір на цю гру вже закрито.');
         }
         throw new NotFoundException('Гра не відкрита для заявок');
@@ -684,7 +688,10 @@ export class GamesService {
     const { unfinished, ...preview } = await this.releasePreview(userId);
     const now = new Date();
     const drafted = unfinished.filter(
-      (game) => game.status !== GameStatus.DRAFT && game.applications.length === 0 && !isOver(game, now),
+      (game) =>
+        game.status !== GameStatus.DRAFT &&
+        game.applications.length === 0 &&
+        !(isPublicGame(game) && isOver(game, now)),
     );
     return { ...preview, draftedGameCount: drafted.length };
   }
@@ -698,6 +705,7 @@ export class GamesService {
           id: true,
           title: true,
           status: true,
+          reviewStatus: true,
           startsAt: true,
           applications: { select: { status: true } },
         },
@@ -713,7 +721,7 @@ export class GamesService {
       unfinished,
       cancelledGames: unfinished
         .filter((game) => game.applications.length > 0 && !isOver(game, now))
-        .map(({ applications: all, status: _status, ...game }) => ({
+        .map(({ applications: all, status: _status, reviewStatus: _reviewStatus, ...game }) => ({
           ...game,
           approvedCount: all.filter((a) => a.status === GameApplicationStatus.APPROVED).length,
           pendingCount: all.filter((a) => a.status === GameApplicationStatus.PENDING).length,
@@ -746,8 +754,8 @@ export class GamesService {
       note: 'Майстер не зможе провести гру.',
       releaseEmpty: async (game) => {
         if (game.status === GameStatus.DRAFT) return;
-        const status = isOver(game, now) ? GameStatus.FINISHED : GameStatus.DRAFT;
-        await tx.game.update({ where: { id: game.id }, data: { status } });
+        const data = isPublicGame(game) && isOver(game, now) ? { status: GameStatus.FINISHED } : BACK_TO_DRAFT;
+        await tx.game.update({ where: { id: game.id }, data });
       },
     });
   }
@@ -797,6 +805,16 @@ export class GamesService {
     }
   }
 
+  /** Чи потраплять нові ігри майстра на перевірку. */
+  async publishing(user: UserPublic) {
+    const conducted = await countConducted(this.prisma, user.id);
+    return {
+      needsReview: user.role !== UserRole.ADMIN && conducted < GAMES_BEFORE_TRUST,
+      conducted,
+      required: GAMES_BEFORE_TRUST,
+    };
+  }
+
   async listMyGames(user: UserPublic) {
     const where: Prisma.GameWhereInput =
       user.role === UserRole.ADMIN ? {} : { masterId: user.id };
@@ -811,6 +829,7 @@ export class GamesService {
         coverImageUrl: true,
         ...COVER_FOCUS_SELECT,
         status: true,
+        ...REVIEW_SELECT,
         maxPlayers: true,
         startsAt: true,
         createdAt: true,
@@ -850,6 +869,7 @@ export class GamesService {
         coverImageUrl: true,
         ...COVER_FOCUS_SELECT,
         status: true,
+        ...REVIEW_SELECT,
         maxPlayers: true,
         startsAt: true,
         createdAt: true,
@@ -948,7 +968,11 @@ export class GamesService {
       });
       return tx.game.update({
         where: { id },
-        data: { coverImageUrl: saved.url, ...COVER_FOCUS_DEFAULTS },
+        data: {
+          coverImageUrl: saved.url,
+          ...COVER_FOCUS_DEFAULTS,
+          ...(await this.reviewAfterEdit(tx, before, { coverImageUrl: saved.url }, user)),
+        },
         select: GAME_SELECT,
       });
     });
@@ -964,6 +988,34 @@ export class GamesService {
     const [user] = await tx.$queryRaw<Array<{ status: UserStatus }>>`
       SELECT status FROM "User" WHERE id = ${userId} FOR SHARE`;
     if (user?.status !== UserStatus.ACTIVE) throw new UnauthorizedException('Обліковий запис неактивний');
+  }
+
+  /** Стан перевірки в момент публікації. Ігри, які публікує адмін, перевіряти нікому. */
+  private async publicationReview(tx: Prisma.TransactionClient, user: UserPublic, masterId = user.id) {
+    const trusted = user.role === UserRole.ADMIN || (await countConducted(tx, masterId)) >= GAMES_BEFORE_TRUST;
+    return {
+      reviewStatus: trusted ? GameReviewStatus.APPROVED : GameReviewStatus.PENDING,
+      reviewReason: null,
+      changedAfterReview: false,
+    };
+  }
+
+  /** Як правка змінює стан перевірки: публікація, повернення в чернетки або новий текст схваленої гри. */
+  private async reviewAfterEdit(
+    tx: Prisma.TransactionClient,
+    before: Game,
+    dto: UpdateGameDto,
+    user: UserPublic,
+  ): Promise<Prisma.GameUncheckedUpdateInput> {
+    const status = dto.status ?? before.status;
+    if (status === GameStatus.DRAFT) return before.status === GameStatus.DRAFT ? {} : BACK_TO_DRAFT;
+    if (before.status === GameStatus.DRAFT) return this.publicationReview(tx, user, before.masterId);
+
+    const newText = (['title', 'description', 'coverImageUrl'] as const).some(
+      (field) => dto[field] !== undefined && (dto[field] || null) !== before[field],
+    );
+    if (!newText || before.reviewStatus !== GameReviewStatus.APPROVED || user.role === UserRole.ADMIN) return {};
+    return (await countConducted(tx, before.masterId)) < GAMES_BEFORE_TRUST ? { changedAfterReview: true } : {};
   }
 
   /** У журнал ідуть дії адміна з чужою грою. Майстер зі своєю грою діє без запису. */

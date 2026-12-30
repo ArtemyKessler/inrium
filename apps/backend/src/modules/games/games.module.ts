@@ -10,6 +10,6 @@ import { GamesService } from './games.service';
   imports: [UploadsModule, NotificationsModule, AdminActionsModule],
   controllers: [GamesController],
   providers: [GamesService, GameEventsService],
-  exports: [GamesService],
+  exports: [GamesService, GameEventsService],
 })
 export class GamesModule {}

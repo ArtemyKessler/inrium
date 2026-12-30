@@ -50,6 +50,13 @@ export class GamesController {
     return this.gamesService.listMyGames(user);
   }
 
+  @Get('my/publishing')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Whether new games of the current user are reviewed before publication' })
+  publishing(@CurrentUser() user: UserPublic) {
+    return this.gamesService.publishing(user);
+  }
+
   @Get('my/applications')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'List current user game applications' })

@@ -19,6 +19,8 @@ interface GameEventInput {
 }
 
 const FOR_MASTER: GameEventType[] = [
+  GameEventType.GAME_APPROVED,
+  GameEventType.GAME_RETURNED,
   GameEventType.APPLICATION_SUBMITTED,
   GameEventType.APPLICATION_WITHDRAWN,
 ];

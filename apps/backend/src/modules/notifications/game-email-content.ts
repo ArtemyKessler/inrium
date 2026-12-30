@@ -1,5 +1,6 @@
-import { GameApplicationStatus, GameEventType, GameStatus, type Prisma } from '@prisma/client';
+import { GameApplicationStatus, GameEventType, GameReviewStatus, GameStatus, type Prisma } from '@prisma/client';
 import { formatKyivDateTime } from '@inrium/shared';
+import { isPublicGame } from '../games/game-visibility';
 import { notificationPath } from './notification-path';
 
 /** Усе, з чого складається лист. Читається в момент відправлення, тож стан гри й заявок поточний. */
@@ -12,6 +13,7 @@ export const DELIVERY_SELECT = {
       slug: true,
       title: true,
       status: true,
+      reviewStatus: true,
       startsAt: true,
       masterId: true,
       applications: {
@@ -71,6 +73,26 @@ export function composeGameEmail({ type, recipient, game, notifications }: Deliv
     return { subject: `Гру ${title} скасовано`, body: `Гру ${title} скасовано.`, linkLabel: 'Докладніше', path };
   }
   if (game.status === GameStatus.CANCELLED) return null;
+
+  if (type === GameEventType.GAME_APPROVED) {
+    if (!isPublicGame(game)) return null;
+    return {
+      subject: `Гру ${title} опубліковано`,
+      body: `Модератор перевірив гру ${title}. Вона вже на сайті.`,
+      linkLabel: 'Сторінка гри',
+      path,
+    };
+  }
+
+  if (type === GameEventType.GAME_RETURNED) {
+    if (game.reviewStatus !== GameReviewStatus.RETURNED) return null;
+    return {
+      subject: `Гру ${title} повернено на доопрацювання`,
+      body: `Модератор повернув гру ${title}. Причину видно на сторінці редагування.`,
+      linkLabel: 'Виправити гру',
+      path,
+    };
+  }
 
   if (type === GameEventType.APPLICATION_SUBMITTED) {
     const pending = notifications.filter(

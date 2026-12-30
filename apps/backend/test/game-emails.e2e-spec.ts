@@ -70,6 +70,31 @@ describe('Листи про ігри та заявки', () => {
     expect(ctx.mail.game).toHaveLength(1);
   });
 
+  it('рішення модератора приходить майстру листом без тексту причини, неактуальне не надсилається', async () => {
+    const moderator = await createLoggedInUser(ctx, { isModerator: true });
+    const setPending = () => ctx.prisma.game.update({ where: { id: game.id }, data: { status: 'OPEN', reviewStatus: 'PENDING' } });
+    const act = async (action: string, body: object) =>
+      expect((await moderator.client.post(`/api/moderation/games/${game.id}/${action}`, body)).status).toBe(200);
+
+    await setPending();
+    await act('return', { reason: 'Причина https://spam.example' });
+    await sendAll();
+    expect(subjects()).toEqual(['Гру «Дракони & <b>підземелля</b>» повернено на доопрацювання — INRIUM']);
+    expect(ctx.mail.game[0].text).not.toContain('spam.example');
+    expect(ctx.mail.game[0].text).toContain(`/my/games/${game.id}/edit`);
+
+    ctx.mail.clear();
+    await act('approve', { updatedAt: (await setPending()).updatedAt.toISOString() });
+    await sendAll();
+    expect(subjects()).toEqual(['Гру «Дракони & <b>підземелля</b>» опубліковано — INRIUM']);
+
+    ctx.mail.clear();
+    await act('approve', { updatedAt: (await setPending()).updatedAt.toISOString() });
+    await master.client.patch(`/api/games/${game.id}`, { status: 'DRAFT' });
+    await sendAll();
+    expect(subjects()).toEqual([]);
+  });
+
   it('якщо майстер уже розглянув заявку, листа про неї немає', async () => {
     await decide(await apply(), 'approve');
     await sendAll();

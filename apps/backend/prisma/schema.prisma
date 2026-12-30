@@ -78,6 +78,16 @@ enum GameEventType {
   APPLICATION_CLOSED
   GAME_RESCHEDULED
   GAME_CANCELLED
+  /// Рішення модератора про гру.
+  GAME_APPROVED
+  GAME_RETURNED
+  GAME_REMOVED
+}
+
+enum GameReviewStatus {
+  PENDING
+  APPROVED
+  RETURNED
 }
 
 enum GameEventActorRole {
@@ -363,6 +373,12 @@ model Game {
   coverPositionY Float @default(0.5)
   coverScale     Float @default(1)
   status      GameStatus @default(DRAFT)
+  /// Порожньо, поки гру не намагалися опублікувати. На сайті лише APPROVED.
+  reviewStatus       GameReviewStatus?
+  /// Чому модератор повернув гру.
+  reviewReason       String?
+  /// Майстер-початківець змінив текст або обкладинку вже схваленої гри.
+  changedAfterReview Boolean           @default(false)
   maxPlayers  Int?
   startsAt    DateTime?
 
@@ -386,6 +402,7 @@ model Game {
   @@index([startsAt])
   @@index([masterId])
   @@index([gameSystemId])
+  @@index([reviewStatus])
 }
 
 model GameApplication {

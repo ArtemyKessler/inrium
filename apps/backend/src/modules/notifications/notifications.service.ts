@@ -10,11 +10,12 @@ export interface NotifyInput {
   recipientIds: string[];
 }
 
-/** У цих подіях note — причина майстра, а не текст гравця. */
+/** У цих подіях note — причина майстра чи модератора, а не текст гравця. */
 const WITH_REASON: GameEventType[] = [
   GameEventType.APPLICATION_REJECTED,
   GameEventType.PLAYER_REMOVED,
   GameEventType.GAME_CANCELLED,
+  GameEventType.GAME_RETURNED,
 ];
 
 @Injectable()
@@ -53,7 +54,7 @@ export class NotificationsService {
               type: true,
               data: true,
               note: true,
-              game: { select: { id: true, slug: true, status: true, masterId: true } },
+              game: { select: { id: true, slug: true, status: true, reviewStatus: true, masterId: true } },
               application: { select: { user: { select: { displayName: true } } } },
             },
           },

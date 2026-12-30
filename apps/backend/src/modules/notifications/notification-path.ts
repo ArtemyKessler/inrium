@@ -1,17 +1,16 @@
-import { GameEventType, GameStatus } from '@prisma/client';
-
-const WITHOUT_PUBLIC_PAGE: GameStatus[] = [GameStatus.DRAFT, GameStatus.CANCELLED];
+import { GameEventType, type Game } from '@prisma/client';
+import { isPublicGame } from '../games/game-visibility';
 
 /** Куди веде сповіщення. Прихована гра не має публічної сторінки, тому гравця ведемо до його заявок. */
 export function notificationPath(
   type: GameEventType,
-  game: { id: string; slug: string; status: GameStatus },
+  game: Pick<Game, 'id' | 'slug' | 'status' | 'reviewStatus'>,
   isMaster: boolean,
 ): string {
-  if (type === GameEventType.GAME_RESCHEDULED && !WITHOUT_PUBLIC_PAGE.includes(game.status)) {
-    return `/games/${game.slug}`;
-  }
-  if (type === GameEventType.GAME_RESCHEDULED || type === GameEventType.GAME_CANCELLED) {
+  const leadsToPage = type === GameEventType.GAME_RESCHEDULED || type === GameEventType.GAME_APPROVED;
+  if (leadsToPage && isPublicGame(game)) return `/games/${game.slug}`;
+  if (type === GameEventType.GAME_RETURNED) return `/my/games/${game.id}/edit`;
+  if (leadsToPage || type === GameEventType.GAME_CANCELLED) {
     return isMaster ? '/my/games' : '/my/applications';
   }
   return isMaster ? `/my/games/${game.id}/applications` : '/my/applications';

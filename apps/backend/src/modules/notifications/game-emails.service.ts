@@ -29,6 +29,8 @@ const SEND_DELAY_MS: Partial<Record<GameEventType, number>> = {
   [GameEventType.APPLICATION_REJECTED]: 0,
   [GameEventType.PLAYER_REMOVED]: 0,
   [GameEventType.GAME_CANCELLED]: 0,
+  [GameEventType.GAME_APPROVED]: 0,
+  [GameEventType.GAME_RETURNED]: 0,
 };
 
 const POLL_MS = 10 * SECOND;
