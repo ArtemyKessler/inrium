@@ -1,3 +1,5 @@
+import type { MyGameItem } from '@/lib/api';
+
 export const GAME_STATUS_LABEL: Record<string, string> = {
   DRAFT: 'Чернетка',
   OPEN: 'Відкрита',
@@ -6,6 +8,25 @@ export const GAME_STATUS_LABEL: Record<string, string> = {
   FINISHED: 'Завершена',
   CANCELLED: 'Скасована',
 };
+
+type ManagedState = Pick<MyGameItem, 'status' | 'reviewStatus' | 'reviewReason' | 'removedAt' | 'removedReason'>;
+
+/** Стан гри для майстра й адміна: рішення модератора важливіше за статус набору. */
+export function managedGameState(game: ManagedState): { label: string; tone: 'ok' | 'wait' | 'bad'; note: string | null } {
+  if (game.removedAt) return { label: 'Прибрана модератором', tone: 'bad', note: game.removedReason };
+  if (game.status === 'DRAFT' && game.reviewStatus === 'RETURNED') {
+    return { label: 'Потрібні правки', tone: 'bad', note: game.reviewReason };
+  }
+  if (game.status !== 'CANCELLED' && game.reviewStatus === 'PENDING') {
+    return { label: 'На перевірці', tone: 'wait', note: null };
+  }
+  return { label: GAME_STATUS_LABEL[game.status] ?? game.status, tone: 'ok', note: null };
+}
+
+/** Чи відкриється сторінка гри на сайті для всіх. */
+export function hasPublicPage(game: Pick<MyGameItem, 'status' | 'reviewStatus' | 'removedAt'>): boolean {
+  return !['DRAFT', 'CANCELLED'].includes(game.status) && game.reviewStatus === 'APPROVED' && !game.removedAt;
+}
 
 /** Статус набору на публічних сторінках */
 export const RECRUITMENT_STATUS_LABEL: Record<string, string> = {

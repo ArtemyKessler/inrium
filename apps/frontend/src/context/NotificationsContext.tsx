@@ -3,16 +3,25 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { apiGetUnreadNotifications } from '@/lib/api';
+import { apiGetModerationSummary, apiGetUnreadNotifications } from '@/lib/api';
+import { canModerate } from '@/lib/navigation';
 
 const POLL_MS = 60_000;
 
 interface NotificationsContextValue {
   unread: number;
   setUnread: (count: number) => void;
+  /** Справи, що чекають модератора; null, якщо людина не модератор або число ще невідоме. */
+  moderation: { games: number; reports: number } | null;
+  refreshModeration: () => Promise<void>;
 }
 
-const NotificationsContext = createContext<NotificationsContextValue>({ unread: 0, setUnread: () => {} });
+const NotificationsContext = createContext<NotificationsContextValue>({
+  unread: 0,
+  setUnread: () => {},
+  moderation: null,
+  refreshModeration: async () => {},
+});
 
 /**
  * Лічильник непрочитаних. Стоїть вище за сторінки, щоб шапка не блимала при переході.
@@ -23,6 +32,18 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   const userId = user?.id;
   const pathname = usePathname();
   const [state, setState] = useState<{ userId: string; count: number } | null>(null);
+
+  const moderatorId = user && canModerate(user) ? user.id : undefined;
+  const [summary, setSummary] = useState<{ userId: string; games: number; reports: number } | null>(null);
+  const refreshModeration = useCallback(async () => {
+    if (!moderatorId) return;
+    try {
+      const { games, reports } = await apiGetModerationSummary();
+      setSummary({ userId: moderatorId, games, reports });
+    } catch {
+      // Як і лічильник сповіщень, це лише підказка.
+    }
+  }, [moderatorId]);
 
   const setUnread = useCallback(
     (count: number) => {
@@ -36,6 +57,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     let active = true;
     const refresh = async () => {
       if (document.visibilityState !== 'visible') return;
+      void refreshModeration();
       try {
         const { count } = await apiGetUnreadNotifications();
         if (active) setUnread(count);
@@ -52,11 +74,15 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [userId, pathname, setUnread]);
+  }, [userId, pathname, setUnread, refreshModeration]);
 
   // Число прив'язане до користувача: після виходу чи зміни акаунта чужий лічильник не видно.
   const unread = state && state.userId === userId ? state.count : 0;
-  const value = useMemo(() => ({ unread, setUnread }), [unread, setUnread]);
+  const moderation = summary && summary.userId === moderatorId ? summary : null;
+  const value = useMemo(
+    () => ({ unread, setUnread, moderation, refreshModeration }),
+    [unread, setUnread, moderation, refreshModeration],
+  );
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }
 

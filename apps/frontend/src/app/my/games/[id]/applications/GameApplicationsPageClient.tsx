@@ -15,11 +15,12 @@ import {
   apiRejectGameApplication,
   apiRemoveGameApplication,
   type GameApplication,
-  type GameListItem,
+  type ManagedGame,
 } from '@/lib/api';
 import {
   APPLICATION_STATUS_COLOR,
   APPLICATION_STATUS_LABEL,
+  hasPublicPage,
   recruitmentStatusLabel,
 } from '@/lib/game-labels';
 import { formatApiError } from '@/lib/formatApiError';
@@ -29,7 +30,7 @@ interface Props {
 }
 
 export default function GameApplicationsPageClient({ gameId }: Props) {
-  const [game, setGame] = useState<GameListItem | null>(null);
+  const [game, setGame] = useState<ManagedGame | null>(null);
   const [applications, setApplications] = useState<GameApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -79,7 +80,8 @@ export default function GameApplicationsPageClient({ gameId }: Props) {
     }
   }
 
-  async function handleConfirmed(reason: string | undefined) {
+  async function handleConfirmed(text: string) {
+    const reason = text || undefined;
     if (!confirming) return;
     setError('');
     setSuccess('');
@@ -126,7 +128,7 @@ export default function GameApplicationsPageClient({ gameId }: Props) {
               {game.maxPlayers != null && ` · ${game.approvedCount}/${game.maxPlayers} гравців`}
               <VisitorTime value={game.startsAt} />
             </p>
-            {game.status !== 'CANCELLED' && (
+            {hasPublicPage(game) && (
               <Link href={`/games/${game.slug}`} style={{ fontSize: 13, color: 'var(--success)', textDecoration: 'none' }}>
                 Публічна сторінка →
               </Link>

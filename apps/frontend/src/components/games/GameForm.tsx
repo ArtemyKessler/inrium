@@ -8,14 +8,18 @@ import MarkdownEditor from '@/components/MarkdownEditor';
 import ImageUpload from '@/components/ImageUpload';
 import {
   apiCreateGame,
+  apiGetPublishing,
   apiGetSystems,
   apiUpdateGame,
   apiUploadGameCover,
   type CreateGamePayload,
   type ManagedGame,
   type GameStatus,
+  type Publishing,
 } from '@/lib/api';
 import { GAME_STATUS_LABEL, slugifyTitle } from '@/lib/game-labels';
+import { useAuth } from '@/context/AuthContext';
+import { canCreateGames } from '@/lib/navigation';
 import { coverFocusFromEntity, coverFocusToPayload } from '@/lib/cover-focus';
 
 /** Скасування — окрема дія на сторінці «Мої ігри»: вона закриває заявки й незворотна. */
@@ -57,9 +61,14 @@ export default function GameForm({ initial }: GameFormProps) {
   const router = useRouter();
   const isEdit = !!initial;
   // Гру із заявками не можна сховати в чернетки: гравці втратили б її сторінку.
-  const statusOptions = STATUS_OPTIONS.filter(
-    (o) => o.value !== 'DRAFT' || !initial?.applicationCount || initial.status === 'DRAFT',
+  const { user } = useAuth();
+  const isDraft = !initial || initial.status === 'DRAFT';
+  const mayPublish = !!user && canCreateGames(user.role);
+  const statusOptions = STATUS_OPTIONS.filter((o) =>
+    o.value === 'DRAFT' ? isDraft || !initial.applicationCount : !isDraft || mayPublish,
   );
+  const isOwn = !initial || initial.master.id === user?.id;
+  const listHref = isOwn ? '/my/games' : '/admin/games';
 
   const [title, setTitle] = useState(initial?.title ?? '');
   const [slug, setSlug] = useState(initial?.slug ?? '');
@@ -72,6 +81,7 @@ export default function GameForm({ initial }: GameFormProps) {
   const [coverImageUrl, setCoverImageUrl] = useState(initial?.coverImageUrl ?? '');
   const [coverFocus, setCoverFocus] = useState(() => coverFocusFromEntity(initial));
   const [systems, setSystems] = useState<Array<{ id: string; title: string }>>([]);
+  const [publishing, setPublishing] = useState<Publishing | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -80,6 +90,13 @@ export default function GameForm({ initial }: GameFormProps) {
       .then((r) => setSystems(r.items.map((s) => ({ id: s.id, title: s.title }))))
       .catch(() => { /* optional */ });
   }, []);
+
+  useEffect(() => {
+    if (!isOwn || !isDraft || !mayPublish) return;
+    apiGetPublishing()
+      .then(setPublishing)
+      .catch(() => { /* лише підказка */ });
+  }, [isOwn, isDraft, mayPublish]);
 
   useEffect(() => {
     if (!slugTouched && title) setSlug(slugifyTitle(title));
@@ -104,7 +121,7 @@ export default function GameForm({ initial }: GameFormProps) {
     try {
       if (isEdit && initial) {
         await apiUpdateGame(initial.id, payload);
-        router.push('/my/games');
+        router.push(listHref);
       } else {
         const created = await apiCreateGame(payload);
         router.push(`/my/games/${created.id}/edit`);
@@ -182,6 +199,15 @@ export default function GameForm({ initial }: GameFormProps) {
           </select>
         </div>
       </div>
+      {publishing?.needsReview && (
+        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--text-muted)' }}>
+          Поки ви не провели {publishing.required} гри, кожну нову гру перевіряє модератор, і лише потім вона
+          зʼявляється на сайті. Проведено: {publishing.conducted}.
+        </p>
+      )}
+      {!mayPublish && isDraft && (
+        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>Щоб опублікувати гру, потрібна роль майстра.</p>
+      )}
       {error && (
         <div style={{ padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, fontSize: 13, color: 'var(--danger)' }}>
           {error}

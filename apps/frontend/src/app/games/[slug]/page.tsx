@@ -4,6 +4,7 @@ import { formatKyivDateTime } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import GameApplyButton from '@/components/GameApplyButton';
+import ReportButton from '@/components/ReportButton';
 import VisitorTime from '@/components/VisitorTime';
 import MarkdownContent from '@/components/MarkdownContent';
 import { apiGetGameBySlug, resolveMediaUrl } from '@/lib/api';
@@ -144,6 +145,9 @@ export default async function GameDetailPage({ params }: Props) {
             </ul>
           )}
         </section>
+        <div style={{ marginTop: 40 }}>
+          <ReportButton targetType="GAME" targetId={game.id} ownerId={game.master.id} />
+        </div>
       </main>
       <Footer />
     </>

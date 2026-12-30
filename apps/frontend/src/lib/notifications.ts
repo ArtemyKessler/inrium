@@ -22,6 +22,12 @@ export function notificationText(item: NotificationItem): string {
         : `Дату гри ${game} знято, нова уточнюється`;
     case 'GAME_CANCELLED':
       return `Гру ${game} скасовано`;
+    case 'GAME_APPROVED':
+      return `Гру ${game} перевірено, вона вже на сайті`;
+    case 'GAME_RETURNED':
+      return `Модератор повернув гру ${game} на доопрацювання`;
+    case 'GAME_REMOVED':
+      return `Модератор прибрав гру ${game} з сайту`;
     default:
       return `Зміни у грі ${game}`;
   }

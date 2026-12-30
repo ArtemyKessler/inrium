@@ -23,7 +23,8 @@ interface HeaderProps {
 
 export default function Header({ overlay = false }: HeaderProps) {
   const { user, isLoading, logout } = useAuth();
-  const { unread } = useNotifications();
+  const { unread, moderation } = useNotifications();
+  const toModerate = moderation ? moderation.games + moderation.reports : 0;
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -122,8 +123,11 @@ export default function Header({ overlay = false }: HeaderProps) {
 
   const accountLinks = user && (
     <>
-      {userMenuLinks(user.role).map((link) => (
-        <Link key={link.href} href={link.href} onClick={closeMenus} className="site-menu__link">{link.label}</Link>
+      {userMenuLinks(user).map((link) => (
+        <Link key={link.href} href={link.href} onClick={closeMenus} className="site-menu__link">
+          {link.label}
+          {link.href === '/moderation' && toModerate > 0 && ` (${toModerate})`}
+        </Link>
       ))}
       <button type="button" onClick={() => void handleLogout()} className="site-menu__link site-menu__link--danger">
         Вийти

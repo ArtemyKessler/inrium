@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { formatKyivDate } from '@inrium/shared';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import ReportButton from '@/components/ReportButton';
 import { apiGetPublicUser, resolveMediaUrl } from '@/lib/api';
 import { roleLabel } from '@/lib/labels';
 import { orNotFound } from '@/lib/or-not-found';
@@ -69,6 +70,9 @@ export default async function PublicUserPage({ params }: Props) {
         <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 24 }}>
           На платформі з {formatKyivDate(user.createdAt, '2-digit')}
         </p>
+        <div style={{ marginTop: 24 }}>
+          <ReportButton targetType="USER" targetId={id} ownerId={id} />
+        </div>
       </main>
       <Footer />
     </>

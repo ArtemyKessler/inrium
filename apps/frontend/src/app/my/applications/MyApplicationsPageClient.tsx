@@ -62,7 +62,7 @@ export default function MyApplicationsPageClient() {
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <div>
-                      {app.game.status === 'CANCELLED' ? (
+                      {!app.game.hasPage ? (
                         <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{app.game.title}</span>
                       ) : (
                         <Link href={`/games/${app.game.slug}`} style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', textDecoration: 'none' }}>
