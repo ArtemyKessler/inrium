@@ -163,7 +163,7 @@ export default function GameApplicationsPageClient({ gameId }: Props) {
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                     <div>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 6 }}>
-                        {app.user && (app.user.isDeleted ? (
+                        {app.user && (app.user.noProfile ? (
                           <span style={{ fontWeight: 700, color: 'var(--text-muted)' }}>{app.user.displayName}</span>
                         ) : (
                           <Link href={`/users/${app.user.id}`} style={{ fontWeight: 700, color: 'var(--text)', textDecoration: 'none' }}>

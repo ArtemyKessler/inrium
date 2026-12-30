@@ -87,9 +87,9 @@ const APPLICATION_EVENTS_SELECT = {
 
 const PERSON_SELECT = { id: true, displayName: true, avatarUrl: true, status: true } as const;
 
-/** Назовні віддаємо лише ознаку видаленого акаунта (на нього не ставимо посилання), а не статус. */
+/** Назовні віддаємо не статус, а лише те, що публічного профілю немає й посилання на нього не потрібне. */
 function toPerson({ status, ...person }: Prisma.UserGetPayload<{ select: typeof PERSON_SELECT }>) {
-  return { ...person, isDeleted: status === UserStatus.DELETED };
+  return { ...person, noProfile: status !== UserStatus.ACTIVE };
 }
 
 const PUBLIC_STATUSES: GameStatus[] = [
@@ -330,6 +330,7 @@ export class GamesService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      await this.assertActive(tx, user.id);
       const before = await this.lockGame(tx, id);
       if (before.status === GameStatus.CANCELLED) {
         throw new ConflictException('Гру скасовано, змінити її вже не можна.');
@@ -674,8 +675,23 @@ export class GamesService {
 
   /** Ігри та заявки, які зачепить видалення акаунта. */
   async accountDeletionPreview(userId: string) {
+    const { unfinished, ...preview } = await this.releasePreview(userId);
+    return { ...preview, deletedGameCount: unfinished.filter((game) => game.applications.length === 0).length };
+  }
+
+  /** Те саме для блокування: ігри без заявок не зникають, а повертаються в чернетки. */
+  async blockPreview(userId: string) {
+    const { unfinished, ...preview } = await this.releasePreview(userId);
     const now = new Date();
-    const [games, applications] = await Promise.all([
+    const drafted = unfinished.filter(
+      (game) => game.status !== GameStatus.DRAFT && game.applications.length === 0 && !isOver(game, now),
+    );
+    return { ...preview, draftedGameCount: drafted.length };
+  }
+
+  private async releasePreview(userId: string) {
+    const now = new Date();
+    const [unfinished, applications] = await Promise.all([
       this.prisma.game.findMany({
         where: { masterId: userId, status: { notIn: CLOSED_STATUSES } },
         select: {
@@ -694,14 +710,14 @@ export class GamesService {
     ]);
 
     return {
-      cancelledGames: games
+      unfinished,
+      cancelledGames: unfinished
         .filter((game) => game.applications.length > 0 && !isOver(game, now))
         .map(({ applications: all, status: _status, ...game }) => ({
           ...game,
           approvedCount: all.filter((a) => a.status === GameApplicationStatus.APPROVED).length,
           pendingCount: all.filter((a) => a.status === GameApplicationStatus.PENDING).length,
         })),
-      deletedGameCount: games.filter((game) => game.applications.length === 0).length,
       withdrawnApplicationCount: applications.filter((a) => leavesWithAccount(a, a.game, now)).length,
     };
   }
@@ -711,10 +727,43 @@ export class GamesService {
    * Викликати до знеособлення, у тій самій транзакції.
    */
   async releaseAccount(tx: Prisma.TransactionClient, userId: string): Promise<void> {
-    const actor = { id: userId };
-    const cause = 'ACCOUNT_DELETED';
-    const now = new Date();
+    await this.release(tx, userId, {
+      actor: { id: userId },
+      cause: 'ACCOUNT_DELETED',
+      note: 'Майстер видалив акаунт.',
+      releaseEmpty: async (game) => {
+        await tx.game.delete({ where: { id: game.id } });
+      },
+    });
+  }
 
+  /** Те саме для блокування. Гравцям не кажемо про нього: лише те, що гри не буде. */
+  async suspendAccount(tx: Prisma.TransactionClient, userId: string, actorId: string): Promise<void> {
+    const now = new Date();
+    await this.release(tx, userId, {
+      actor: { id: actorId },
+      cause: 'ACCOUNT_BLOCKED',
+      note: 'Майстер не зможе провести гру.',
+      releaseEmpty: async (game) => {
+        if (game.status === GameStatus.DRAFT) return;
+        const status = isOver(game, now) ? GameStatus.FINISHED : GameStatus.DRAFT;
+        await tx.game.update({ where: { id: game.id }, data: { status } });
+      },
+    });
+  }
+
+  private async release(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    { actor, cause, note, releaseEmpty }: {
+      actor: Pick<UserPublic, 'id'>;
+      cause: string;
+      note: string;
+      /** Що робити з грою, на яку ніхто не подавався. */
+      releaseEmpty: (game: Game) => Promise<void>;
+    },
+  ): Promise<void> {
+    const now = new Date();
     const mastered = await tx.game.findMany({
       where: { masterId: userId, status: { notIn: CLOSED_STATUSES } },
       select: { id: true },
@@ -723,12 +772,12 @@ export class GamesService {
       const game = await this.findAndLockGame(tx, id);
       if (!game || CLOSED_STATUSES.includes(game.status)) continue;
       if (!(await tx.gameApplication.count({ where: { gameId: id } }))) {
-        await tx.game.delete({ where: { id } });
+        await releaseEmpty(game);
       } else if (isOver(game, now)) {
         // Гра вже відбулася, майстер лише не змінив статус: «скасовано» було б неправдою.
         await this.closeLocked(tx, game, actor, GameStatus.FINISHED, cause);
       } else {
-        await this.cancelLocked(tx, game, actor, { note: 'Майстер видалив акаунт.', cause });
+        await this.cancelLocked(tx, game, actor, { note, cause });
       }
     }
 
@@ -908,8 +957,8 @@ export class GamesService {
   }
 
   /**
-   * Не дає створити гру чи заявку від акаунта, який саме зараз видаляють: запит уже пройшов вхід,
-   * але видалення тримає рядок користувача. Блокувати до гри, інакше можливе взаємне блокування.
+   * Не дає створити чи опублікувати гру або подати заявку від акаунта, який саме зараз видаляють чи блокують:
+   * запит уже пройшов вхід, але видалення тримає рядок користувача. Блокувати до гри, інакше можливе взаємне блокування.
    */
   private async assertActive(tx: Prisma.TransactionClient, userId: string): Promise<void> {
     const [user] = await tx.$queryRaw<Array<{ status: UserStatus }>>`

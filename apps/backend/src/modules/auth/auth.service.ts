@@ -1,4 +1,4 @@
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma, UserStatus } from '@prisma/client';
@@ -273,7 +273,7 @@ export class AuthService {
 
     const user = await this.prisma.user.findUnique({
       where: { email },
-      select: { ...USER_SELECT, passwordHash: true },
+      select: { ...USER_SELECT, passwordHash: true, blockReason: true },
     });
 
     // Завжди порівнюємо хеш (dummy, якщо користувача немає) — однаковий час відповіді.
@@ -282,9 +282,17 @@ export class AuthService {
       user?.passwordHash ?? DUMMY_PASSWORD_HASH,
     );
 
-    if (!user || !passwordValid || user.status !== UserStatus.ACTIVE) {
+    if (!user || !passwordValid || user.status === UserStatus.DELETED) {
       this.recordLoginFailure(acctKey, ipFailKey);
       throw new UnauthorizedException('Невірна електронна пошта або пароль');
+    }
+
+    // Лише після правильного пароля: сторонній не дізнається ні про блокування, ні про сам акаунт.
+    if (user.status === UserStatus.BLOCKED) {
+      throw new ForbiddenException({
+        message: `Акаунт заблоковано. Причина: ${user.blockReason ?? 'не вказана'}`,
+        code: 'ACCOUNT_BLOCKED',
+      });
     }
 
     if (this.security.requireEmailVerification && !user.emailVerified) {
@@ -297,7 +305,7 @@ export class AuthService {
 
     this.rateLimit.reset(acctKey);
 
-    const { passwordHash: _passwordHash, ...userPublic } = user;
+    const { passwordHash: _passwordHash, blockReason: _blockReason, ...userPublic } = user;
     const session = await this.createSession(user.id, meta);
     this.purgeExpiredSessions();
 

@@ -133,6 +133,9 @@ model User {
   status       UserStatus @default(ACTIVE)
   /// Перевіряє ігри й скарги. Окреме право, а не роль: майстер може бути модератором і далі вести ігри.
   isModerator  Boolean    @default(false)
+  blockedAt    DateTime?
+  /// Її бачить сам користувач при вході.
+  blockReason  String?
 
   avatarUrl String?
   bio       String?

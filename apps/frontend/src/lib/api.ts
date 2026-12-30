@@ -746,8 +746,8 @@ export interface GameMaster {
   id: string;
   displayName: string;
   avatarUrl: string | null;
-  /** Акаунт видалено: публічного профілю немає, посилання не показуємо. */
-  isDeleted?: boolean;
+  /** Акаунт видалено або заблоковано: публічного профілю немає, посилання не показуємо. */
+  noProfile?: boolean;
 }
 
 export interface GameListItem {

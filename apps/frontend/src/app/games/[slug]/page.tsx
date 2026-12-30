@@ -87,7 +87,7 @@ export default async function GameDetailPage({ params }: Props) {
           </div>
           <div>
             🧙 Майстер:{' '}
-            {game.master.isDeleted ? game.master.displayName : (
+            {game.master.noProfile ? game.master.displayName : (
               <Link href={`/users/${game.master.id}`} style={{ color: 'var(--accent-text)' }}>
                 {game.master.displayName}
               </Link>
@@ -134,7 +134,7 @@ export default async function GameDetailPage({ params }: Props) {
                   }}
                 >
                   Гравець:{' '}
-                  {app.user.isDeleted ? app.user.displayName : (
+                  {app.user.noProfile ? app.user.displayName : (
                     <Link href={`/users/${app.user.id}`} style={{ color: 'var(--accent-text)', fontWeight: 600, textDecoration: 'none' }}>
                       {app.user.displayName}
                     </Link>

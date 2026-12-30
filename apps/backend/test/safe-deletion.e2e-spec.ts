@@ -180,7 +180,7 @@ describe('Безпечне видалення та історія заявок',
         id: master.user.id,
         displayName: 'Видалений користувач',
         avatarUrl: null,
-        isDeleted: true,
+        noProfile: true,
       });
     });
 
