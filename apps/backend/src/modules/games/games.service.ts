@@ -21,6 +21,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { generateSlug } from '../content/utils/slug.util';
 import type { UserPublic } from '../auth/types/auth-response.type';
+import { COMMUNITY_TAG_SELECT, resolveCommunityTag, toCommunityTag } from '../communities/community-tag';
+import { PUBLIC_COMMUNITY_WHERE } from '../communities/community-visibility';
 import { AdminActionsService, type AdminActionInput } from '../admin-actions/admin-actions.service';
 import { GameEventsService } from './game-events.service';
 import { countConducted, GAMES_BEFORE_TRUST } from './game-review';
@@ -154,7 +156,7 @@ function canPublish(user: UserPublic): boolean {
 
 /** Поля форми, зміни яких адміном потрапляють у журнал. */
 const LOGGED_FIELDS = [
-  'title', 'slug', 'description', 'status', 'maxPlayers', 'startsAt', 'gameSystemId', 'coverImageUrl',
+  'title', 'slug', 'description', 'status', 'maxPlayers', 'startsAt', 'gameSystemId', 'communityId', 'coverImageUrl',
 ] as const;
 
 /** Лише змінені поля: порівнюються так, як вони лягають у JSON. */
@@ -197,6 +199,25 @@ function sameMinute(a: Date | null, b: Date | null): boolean {
   return Math.floor(a.getTime() / 60_000) === Math.floor(b.getTime() / 60_000);
 }
 
+/** Для сторінки спільноти: майбутні ігри (разом з іграми без дати й тими, що йдуть) окремо від минулих. */
+function whenWhere(when: GameQueryDto['when']): Prisma.GameWhereInput {
+  const now = new Date();
+  if (when === 'past') {
+    return {
+      OR: [
+        { status: GameStatus.FINISHED },
+        { status: { in: RECRUITMENT_STATUSES }, startsAt: { lt: now } },
+      ],
+    };
+  }
+  return {
+    OR: [
+      { status: GameStatus.IN_PROGRESS },
+      { status: { in: RECRUITMENT_STATUSES }, OR: [{ startsAt: null }, { startsAt: { gte: now } }] },
+    ],
+  };
+}
+
 /** Публічний список ігор — лише дозволені статуси; ігнорує DRAFT/CANCELLED з query. */
 function publicListWhere(status?: GameStatus): Prisma.GameWhereInput {
   return status && PUBLIC_GAME_STATUSES.includes(status) ? { ...PUBLIC_GAME_WHERE, status } : PUBLIC_GAME_WHERE;
@@ -212,12 +233,14 @@ export class GamesService {
   ) {}
 
   async list(query: GameQueryDto) {
-    const { page = 1, limit = 12, status, gameSystemId, search } = query;
+    const { page = 1, limit = 12, status, gameSystemId, community, when, search } = query;
     const skip = (page - 1) * limit;
 
     const where: Prisma.GameWhereInput = {
       ...publicListWhere(status),
       ...(gameSystemId && { gameSystemId }),
+      ...(community && { community: { slug: community, ...PUBLIC_COMMUNITY_WHERE } }),
+      ...(when && { AND: whenWhere(when) }),
       ...(search && {
         OR: [
           { title: { contains: search, mode: 'insensitive' } },
@@ -247,17 +270,19 @@ export class GamesService {
           gameSystem: {
             select: { id: true, slug: true, title: true },
           },
+          community: COMMUNITY_TAG_SELECT,
           applications: APPROVED_PLAYERS_SELECT,
         },
-        orderBy: [{ startsAt: 'asc' }, { createdAt: 'desc' }],
+        orderBy: [{ startsAt: when === 'past' ? { sort: 'desc', nulls: 'last' } : 'asc' }, { createdAt: 'desc' }],
         skip,
         take: limit,
       }),
       this.prisma.game.count({ where }),
     ]);
 
-    const mapped = items.map(({ applications, ...g }) => ({
+    const mapped = items.map(({ applications, community: tag, ...g }) => ({
       ...g,
+      community: toCommunityTag(tag),
       approvedCount: applications.length,
       approvedPlayers: applications.map((a) => a.user.displayName),
     }));
@@ -294,6 +319,7 @@ export class GamesService {
         gameSystem: {
           select: { id: true, slug: true, title: true },
         },
+        community: COMMUNITY_TAG_SELECT,
         applications: {
           where: { status: GameApplicationStatus.APPROVED },
           select: {
@@ -308,9 +334,10 @@ export class GamesService {
     if (!game || !isPublicGame(game)) {
       throw new NotFoundException('Гру не знайдено');
     }
-    const { applications, master, reviewStatus: _reviewStatus, removedAt: _removedAt, ...rest } = game;
+    const { applications, master, community, reviewStatus: _reviewStatus, removedAt: _removedAt, ...rest } = game;
     return {
       ...rest,
+      community: toCommunityTag(community),
       master: toPerson(master),
       approvedCount: applications.length,
       applications: applications.map((a) => ({ ...a, user: toPerson(a.user) })),
@@ -349,6 +376,12 @@ export class GamesService {
           startsAt: dto.startsAt ? new Date(dto.startsAt) : null,
           masterId: user.id,
           gameSystemId: dto.gameSystemId || null,
+          communityId: await resolveCommunityTag(tx, {
+            next: dto.communityId,
+            current: null,
+            ownerId: user.id,
+            userId: user.id,
+          }),
           coverImageUrl: dto.coverImageUrl || null,
           ...coverFocusCreateData(dto),
         },
@@ -394,6 +427,12 @@ export class GamesService {
           ...(dto.maxPlayers !== undefined && { maxPlayers: dto.maxPlayers }),
           ...(dto.startsAt !== undefined && {
             startsAt: dto.startsAt ? new Date(dto.startsAt) : null,
+          }),
+          communityId: await resolveCommunityTag(tx, {
+            next: dto.communityId,
+            current: before.communityId,
+            ownerId: before.masterId,
+            userId: user.id,
           }),
           ...(dto.gameSystemId !== undefined && { gameSystemId: dto.gameSystemId || null }),
           ...(dto.coverImageUrl !== undefined && { coverImageUrl: dto.coverImageUrl || null }),
@@ -929,6 +968,8 @@ export class GamesService {
         updatedAt: true,
         master: { select: { id: true, displayName: true, avatarUrl: true } },
         gameSystem: { select: { id: true, slug: true, title: true } },
+        // Разом із прихованою: інакше форма, збережена без змін, стерла б тег.
+        community: { select: { id: true, name: true } },
       },
     });
     if (!game) throw new NotFoundException('Гру не знайдено');

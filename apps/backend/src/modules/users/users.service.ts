@@ -9,6 +9,7 @@ import {
 import * as bcrypt from 'bcryptjs';
 import { AdminActionType, GameEventType, Prisma, ReportTarget, UserRole, UserStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CommunityMembersService } from '../communities/community-members.service';
 import { GamesService } from '../games/games.service';
 import { AdminActionsService } from '../admin-actions/admin-actions.service';
 import { closeReports } from '../moderation/reports.service';
@@ -46,6 +47,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly games: GamesService,
+    private readonly communities: CommunityMembersService,
     private readonly actions: AdminActionsService,
   ) {}
 
@@ -140,6 +142,7 @@ export class UsersService {
         }
 
         await this.games.releaseAccount(tx, userId);
+        await this.communities.releaseAccount(tx, userId);
         await this.erasePersonalData(tx, userId);
       },
       { maxWait: 10_000, timeout: 30_000 },
@@ -278,6 +281,7 @@ export class UsersService {
         throw new ConflictException('Спочатку заберіть у цієї людини роль адміністратора');
       }
       await this.games.suspendAccount(tx, userId, actor.id);
+      await this.communities.suspendAccount(tx, userId, actor.id);
       await closeReports(tx, { targetType: ReportTarget.USER, targetId: userId }, actor.id, true);
       await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
       await this.actions.record(tx, {

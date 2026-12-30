@@ -43,7 +43,7 @@ export class UsersController {
 
   @Post('me/delete-account')
   // Майбутні ігри майстра скасовуються, а в зіграних змінюється його ім'я.
-  @RefreshesPages('users', 'games', 'content')
+  @RefreshesPages('users', 'games', 'content', 'communities')
   @ApiOperation({ summary: 'Permanently delete own account (personal data erased, played games kept)' })
   deleteAccount(@CurrentUser() user: UserPublic, @Body() dto: DeleteAccountDto) {
     return this.usersService.deleteAccount(user.id, dto);
@@ -64,7 +64,7 @@ export class UsersController {
   }
 
   @Post(':id/block')
-  @RefreshesPages('users', 'games', 'content')
+  @RefreshesPages('users', 'games', 'content', 'communities')
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Admin: block account, cancel its upcoming games' })
@@ -73,7 +73,7 @@ export class UsersController {
   }
 
   @Post(':id/unblock')
-  @RefreshesPages('users', 'games')
+  @RefreshesPages('users', 'games', 'communities')
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Admin: let the account sign in again (cancelled games stay cancelled)' })

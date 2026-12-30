@@ -55,6 +55,11 @@ export class CreateGameDto extends CoverFocusDto {
   @IsString()
   gameSystemId?: string;
 
+  @ApiPropertyOptional({ description: 'Спільнота, у якій майстер є учасником; порожній рядок знімає тег' })
+  @IsOptional()
+  @IsString()
+  communityId?: string;
+
   @ApiPropertyOptional({ description: 'Cover image URL (/uploads/... or https://)' })
   @IsOptional()
   @IsString()

@@ -1,8 +1,9 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { AdminActionType, GameEventType, GameReviewStatus, GameStatus, ReportTarget, type Game, type Prisma } from '@prisma/client';
+import { AdminActionType, GameEventType, GameReviewStatus, GameStatus, ReportTarget, UserRole, type Game, type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminActionsService } from '../admin-actions/admin-actions.service';
 import type { UserPublic } from '../auth/types/auth-response.type';
+import { PROPOSAL_QUEUE_WHERE } from '../communities/community-visibility';
 import { GameEventsService } from '../games/game-events.service';
 import { countConducted } from '../games/game-review';
 import { PUBLIC_GAME_STATUSES } from '../games/game-visibility';
@@ -31,11 +32,13 @@ export class ModerationService {
   ) {}
 
   async summary(user: UserPublic) {
-    const [games, reports] = await Promise.all([
+    const [games, reports, communities] = await Promise.all([
       this.prisma.game.count({ where: QUEUE_WHERE }),
       this.reports.countWaiting(user),
+      // Нові спільноти схвалює лише адмін сайту.
+      user.role === UserRole.ADMIN ? this.prisma.community.count({ where: PROPOSAL_QUEUE_WHERE }) : 0,
     ]);
-    return { games, reports };
+    return { games, reports, communities };
   }
 
   async gameQueue({ page = 1, limit = 20 }: PageQueryDto) {

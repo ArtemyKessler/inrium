@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { ContentStatus, ContentType, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { COMMUNITY_TAG_SELECT, resolveCommunityTag, toCommunityTag } from '../communities/community-tag';
+import { PUBLIC_COMMUNITY_WHERE } from '../communities/community-visibility';
 import type { UserPublic } from '../auth/types/auth-response.type';
 import type { CreateContentDto } from './dto/create-content.dto';
 import type { UpdateContentDto } from './dto/update-content.dto';
@@ -37,9 +39,15 @@ const CONTENT_SELECT = {
   author: { select: { id: true, displayName: true, avatarUrl: true } },
   category: { select: { id: true, name: true, slug: true } },
   tags: { select: { tag: { select: { id: true, name: true, slug: true } } } },
+  community: COMMUNITY_TAG_SELECT,
 } as const;
 
 const CONTENT_WITH_BODY = { ...CONTENT_SELECT, content: true } as const;
+
+type CommunityRow = Prisma.ContentItemGetPayload<{ select: { community: typeof COMMUNITY_TAG_SELECT } }>;
+
+/** Публічний вигляд: тег прихованої спільноти не показуємо. */
+const toPublic = <T extends CommunityRow>(item: T) => ({ ...item, community: toCommunityTag(item.community) });
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
@@ -50,13 +58,14 @@ export class ContentService {
   // ── Public reads ───────────────────────────────────────────────────────────
 
   async list(query: ContentQueryDto) {
-    const { type, page = 1, limit = 12, category, tag, search } = query;
+    const { type, page = 1, limit = 12, category, tag, community, search } = query;
     const skip = (page - 1) * limit;
 
     const where: Prisma.ContentItemWhereInput = {
       status: ContentStatus.PUBLISHED,
       ...(type && { type }),
       ...(category && { category: { slug: category } }),
+      ...(community && { community: { slug: community, ...PUBLIC_COMMUNITY_WHERE } }),
       ...(tag && { tags: { some: { tag: { slug: tag } } } }),
       ...(search && {
         OR: [
@@ -77,7 +86,7 @@ export class ContentService {
       this.prisma.contentItem.count({ where }),
     ]);
 
-    return { items, total, page, limit, totalPages: Math.ceil(total / limit), hasNextPage: page * limit < total, hasPrevPage: page > 1 };
+    return { items: items.map(toPublic), total, page, limit, totalPages: Math.ceil(total / limit), hasNextPage: page * limit < total, hasPrevPage: page > 1 };
   }
 
   async findBySlug(slug: string) {
@@ -86,16 +95,17 @@ export class ContentService {
       select: CONTENT_WITH_BODY,
     });
     if (!item) throw new NotFoundException(`Content "${slug}" not found`);
-    return item;
+    return toPublic(item);
   }
 
   async featured(limit = 6) {
-    return this.prisma.contentItem.findMany({
+    const items = await this.prisma.contentItem.findMany({
       where: { status: ContentStatus.PUBLISHED, isFeatured: true },
       select: CONTENT_SELECT,
       orderBy: { publishedAt: 'desc' },
       take: limit,
     });
+    return items.map(toPublic);
   }
 
   // ── Admin reads ─────────────────────────────────────────────────────────────
@@ -173,6 +183,21 @@ export class ContentService {
     }
   }
 
+  /** Тег буває лише в статей: якщо матеріал перестав бути статтею, тег знімається. */
+  private communityTag(
+    dto: UpdateContentDto,
+    type: ContentType,
+    existing: { communityId: string | null; authorId: string | null },
+    user: UserPublic,
+  ) {
+    return resolveCommunityTag(this.prisma, {
+      next: type === ContentType.ARTICLE ? dto.communityId : '',
+      current: existing.communityId,
+      ownerId: existing.authorId,
+      userId: user.id,
+    });
+  }
+
   // ── CMS mutations ───────────────────────────────────────────────────────────
 
   async create(dto: CreateContentDto, user: UserPublic) {
@@ -203,6 +228,7 @@ export class ContentService {
         publishedAt,
         authorId: user.id,
         categoryId: dto.categoryId,
+        communityId: await this.communityTag(dto, dto.type, { communityId: null, authorId: user.id }, user),
       },
       select: CONTENT_WITH_BODY,
     });
@@ -250,6 +276,7 @@ export class ContentService {
         }),
         ...(dto.isFeatured !== undefined && { isFeatured: dto.isFeatured }),
         ...(dto.categoryId !== undefined && { categoryId: dto.categoryId }),
+        communityId: await this.communityTag(dto, dto.type ?? existing.type, existing, user),
         ...(publishedAt && { publishedAt }),
       },
       select: CONTENT_WITH_BODY,

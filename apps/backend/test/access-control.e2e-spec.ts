@@ -86,6 +86,8 @@ describe('Контроль доступу (permission matrix + IDOR/BOLA)', () =
       { name: 'GET /admin/actions (журнал)', method: 'GET', url: () => '/api/admin/actions', allowed: ['admin'] },
       { name: 'POST /games', method: 'POST', url: () => '/api/games', body: () => ({ title: 'Нова гра', description: 'Опис нової гри для тесту' }), allowed: ['gm', 'admin'] },
       { name: 'GET /communities/admin/list', method: 'GET', url: () => '/api/communities/admin/list', allowed: ['admin'] },
+      { name: 'GET /communities/admin/proposals', method: 'GET', url: () => '/api/communities/admin/proposals', allowed: ['admin'] },
+      { name: 'GET /communities/my/list', method: 'GET', url: () => '/api/communities/my/list', allowed: ['player', 'gm', 'editor', 'admin'] },
       { name: 'GET /content/admin/list', method: 'GET', url: () => '/api/content/admin/list', allowed: ['editor', 'admin'] },
       { name: 'GET /systems/admin/list', method: 'GET', url: () => '/api/systems/admin/list', allowed: ['editor', 'admin'] },
       { name: 'GET /home-blocks/admin/list', method: 'GET', url: () => '/api/home-blocks/admin/list', allowed: ['editor', 'admin'] },

@@ -12,6 +12,8 @@ const TABLES = [
   'AdminAction',
   'Report',
   'Notification',
+  'CommunityEvent',
+  'CommunityMember',
   'EmailDelivery',
   'GameEvent',
   'GameApplication',

@@ -6,7 +6,7 @@ import type { AdminActionQueryDto } from './dto/admin-action-query.dto';
 export interface AdminActionInput {
   type: AdminActionType;
   actorId: string;
-  target: { type: 'USER'; id: string } | { type: 'GAME'; id: string; title: string };
+  target: { type: 'USER'; id: string } | { type: 'GAME' | 'COMMUNITY'; id: string; title: string };
   reason?: string | null;
   before?: Prisma.InputJsonObject;
   after?: Prisma.InputJsonObject;
@@ -26,7 +26,7 @@ export class AdminActionsService {
         reason: reason?.trim() || null,
         targetType: target.type,
         targetId: target.id,
-        targetTitle: target.type === 'GAME' ? target.title : null,
+        targetTitle: target.type === 'USER' ? null : target.title,
       },
     });
   }
@@ -72,7 +72,7 @@ export class AdminActionsService {
         target: {
           type: targetType,
           id: targetId,
-          name: targetType === AdminActionTarget.GAME ? targetTitle : (names.get(targetId) ?? null),
+          name: targetType === AdminActionTarget.USER ? (names.get(targetId) ?? null) : targetTitle,
         },
       })),
       total,

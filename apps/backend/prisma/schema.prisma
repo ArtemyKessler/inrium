@@ -118,6 +118,11 @@ enum AdminActionType {
   APPLICATION_REJECTED
   APPLICATION_CANCELLED
   PLAYER_REMOVED
+  COMMUNITY_ADMIN_GRANTED
+  COMMUNITY_ADMIN_REVOKED
+  COMMUNITY_APPROVED
+  COMMUNITY_RETURNED
+  COMMUNITY_DELETED
 }
 
 enum ReportTarget {
@@ -142,6 +147,7 @@ enum ReportStatus {
 enum AdminActionTarget {
   USER
   GAME
+  COMMUNITY
 }
 
 enum BookmarkTargetType {
@@ -194,6 +200,10 @@ model User {
   adminActions     AdminAction[]
   reportsMade      Report[]      @relation("Reporter")
   reportsAgainst   Report[]      @relation("ReportOwner")
+  communityMemberships CommunityMember[]
+  proposedCommunities  Community[]
+  communityEvents      CommunityEvent[] @relation("CommunityEventActor")
+  communityEventsAbout CommunityEvent[] @relation("CommunityEventPerson")
 
   @@index([role])
   @@index([status])
@@ -272,6 +282,10 @@ model ContentItem {
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  /// Тег спільноти, лише для статей.
+  communityId String?
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+
   tags  ContentTag[]
   games Game[]       @relation("GameSystem")
 
@@ -283,6 +297,7 @@ model ContentItem {
   @@index([isFeatured])
   @@index([showOnHomePage])
   @@index([publishedAt])
+  @@index([communityId])
 }
 
 model ContentTag {
@@ -417,6 +432,10 @@ model Game {
   gameSystemId String?
   gameSystem   GameSystem? @relation(fields: [gameSystemId], references: [id], onDelete: SetNull)
 
+  /// Тег спільноти. Поставити його може лише учасник, але після виходу тег лишається.
+  communityId String?
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+
   applications GameApplication[]
   events       GameEvent[]
   emailDeliveries EmailDelivery[]
@@ -428,6 +447,7 @@ model Game {
   @@index([startsAt])
   @@index([masterId])
   @@index([gameSystemId])
+  @@index([communityId])
   @@index([reviewStatus])
 }
 
@@ -531,10 +551,13 @@ model Notification {
   id          String    @id @default(cuid())
   recipientId String
   recipient   User      @relation(fields: [recipientId], references: [id], onDelete: Cascade)
-  eventId     String
-  event       GameEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Заповнено рівно одне з двох: подія гри або подія спільноти (перевіряє CHECK у міграції).
+  eventId     String?
+  event       GameEvent? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  communityEventId String?
+  communityEvent   CommunityEvent? @relation(fields: [communityEventId], references: [id], onDelete: Cascade)
   /// Назва гри на момент події.
-  gameTitle   String
+  gameTitle   String?
   readAt      DateTime?
   createdAt   DateTime  @default(now())
 
@@ -543,6 +566,7 @@ model Notification {
   emailDelivery   EmailDelivery? @relation(fields: [emailDeliveryId], references: [id], onDelete: SetNull)
 
   @@unique([eventId, recipientId])
+  @@unique([communityEventId, recipientId])
   @@index([recipientId, createdAt])
   @@index([recipientId, readAt])
   @@index([emailDeliveryId])
@@ -651,10 +675,93 @@ model Community {
   coverPositionY Float   @default(0.5)
   coverScale     Float   @default(1)
   isPublished   Boolean  @default(true)
+  /// На сайті лише APPROVED. Запропонована користувачем спільнота чекає рішення адміна сайту.
+  reviewStatus  GameReviewStatus @default(APPROVED)
+  /// Чому адмін сайту повернув заявку.
+  reviewReason  String?
+  /// Хто запропонував; порожньо, якщо спільноту створив адмін сайту.
+  proposedById  String?
+  proposedBy    User?    @relation(fields: [proposedById], references: [id], onDelete: SetNull)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  members  CommunityMember[]
+  events   CommunityEvent[]
+  games    Game[]
+  articles ContentItem[]
+
   @@index([isPublished])
+  @@index([reviewStatus])
+  @@index([proposedById])
+}
+
+enum CommunityMemberStatus {
+  PENDING
+  MEMBER
+  REJECTED
+  /// Людина відкликала заявку сама, або її заблоковано.
+  WITHDRAWN
+  LEFT
+  REMOVED
+}
+
+/// Один рядок на людину: повторна заявка змінює його, а хід подій лежить у CommunityEvent.
+model CommunityMember {
+  id          String                @id @default(cuid())
+  communityId String
+  community   Community             @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      CommunityMemberStatus @default(PENDING)
+  /// Приймає людей і веде сторінку. Буває лише разом зі статусом MEMBER.
+  isAdmin     Boolean               @default(false)
+  /// Текст останньої заявки.
+  message     String?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@unique([communityId, userId])
+  @@index([communityId, status])
+  @@index([userId])
+}
+
+enum CommunityEventType {
+  JOIN_REQUESTED
+  JOIN_WITHDRAWN
+  JOIN_APPROVED
+  JOIN_REJECTED
+  MEMBER_LEFT
+  MEMBER_REMOVED
+  COMMUNITY_ADMIN_GRANTED
+  COMMUNITY_ADMIN_REVOKED
+  COMMUNITY_PROPOSED
+  COMMUNITY_APPROVED
+  COMMUNITY_RETURNED
+  /// Адмін спільноти зняв її тег з чужої гри або статті.
+  COMMUNITY_UNTAGGED
+}
+
+model CommunityEvent {
+  id          String             @id @default(cuid())
+  communityId String
+  community   Community          @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  type        CommunityEventType
+  actorId     String?
+  actor       User?              @relation("CommunityEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  /// Кого стосується подія.
+  userId      String?
+  user        User?              @relation("CommunityEventPerson", fields: [userId], references: [id], onDelete: SetNull)
+  /// Текст заявки або причина рішення.
+  note        String?
+  /// Назва гри чи статті, з якої зняли тег.
+  itemTitle   String?
+  createdAt   DateTime           @default(now())
+
+  notifications Notification[]
+
+  @@index([communityId, createdAt])
+  @@index([actorId])
+  @@index([userId])
 }
 
 /// Оформлення сайту. Singleton: завжди один рядок з id = "main".

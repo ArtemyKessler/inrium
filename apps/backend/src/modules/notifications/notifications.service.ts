@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { GameEventType, type GameEvent, type Prisma } from '@prisma/client';
+import { CommunityEventType, GameEventType, type GameEvent, type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { GameEmailsService } from './game-emails.service';
-import { notificationPath } from './notification-path';
+import { communityNotificationPath, notificationPath } from './notification-path';
 
 export interface NotifyInput {
   event: GameEvent;
@@ -40,6 +40,14 @@ export class NotificationsService {
     });
   }
 
+  /** Події спільнот видно лише на сайті: листи надсилаються тільки про ігри. */
+  async notifyCommunity(tx: Prisma.TransactionClient, communityEventId: string, recipientIds: string[]): Promise<void> {
+    if (!recipientIds.length) return;
+    await tx.notification.createMany({
+      data: recipientIds.map((recipientId) => ({ recipientId, communityEventId })),
+    });
+  }
+
   async list(userId: string, page: number, take: number) {
     const where = { recipientId: userId };
     const [rows, total] = await Promise.all([
@@ -59,6 +67,15 @@ export class NotificationsService {
               application: { select: { user: { select: { displayName: true } } } },
             },
           },
+          communityEvent: {
+            select: {
+              type: true,
+              note: true,
+              itemTitle: true,
+              user: { select: { displayName: true } },
+              community: { select: { id: true, slug: true, name: true, isPublished: true, reviewStatus: true } },
+            },
+          },
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * take,
@@ -68,11 +85,30 @@ export class NotificationsService {
     ]);
 
     return {
-      items: rows.map(({ event, ...row }) => {
+      items: rows.map(({ event, communityEvent, ...row }) => {
+        if (communityEvent) {
+          const { type, community, itemTitle, user, note } = communityEvent;
+          return {
+            ...row,
+            type,
+            communityName: community.name,
+            itemTitle,
+            playerName: user?.displayName ?? null,
+            previousStartsAt: null,
+            startsAt: null,
+            // У заявці note — текст людини, його видно на сторінці керування.
+            reason: type === CommunityEventType.JOIN_REQUESTED ? null : note,
+            url: communityNotificationPath(type, community),
+          };
+        }
+        // CHECK у базі: без події спільноти завжди є подія гри.
+        if (!event) throw new Error(`Сповіщення ${row.id} без події`);
         const data = (event.data ?? {}) as Record<string, string | null | undefined>;
         return {
           ...row,
           type: event.type,
+          communityName: null,
+          itemTitle: null,
           playerName: event.application?.user.displayName ?? null,
           previousStartsAt: data.previousStartsAt ?? null,
           startsAt: data.startsAt ?? null,

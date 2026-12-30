@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ContentStatus, ContentType, GameApplicationStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PUBLIC_COMMUNITY_WHERE } from '../communities/community-visibility';
 import { PUBLIC_GAME_WHERE } from '../games/game-visibility';
 
 const CONTENT_SELECT = {
@@ -96,7 +97,7 @@ export class HomeService {
           take: 6,
         }),
         this.prisma.community.findMany({
-          where: { isPublished: true },
+          where: PUBLIC_COMMUNITY_WHERE,
           select: {
             id: true, name: true, slug: true, description: true, coverImageUrl: true,
             coverPositionX: true, coverPositionY: true, coverScale: true,
@@ -112,7 +113,7 @@ export class HomeService {
           this.prisma.game.count({
             where: PUBLIC_GAME_WHERE,
           }),
-          this.prisma.community.count({ where: { isPublished: true } }),
+          this.prisma.community.count({ where: PUBLIC_COMMUNITY_WHERE }),
         ]),
       ]);
 
@@ -163,7 +164,7 @@ export class HomeService {
         orderBy: { updatedAt: 'desc' },
       }),
       this.prisma.community.findMany({
-        where: { isPublished: true },
+        where: PUBLIC_COMMUNITY_WHERE,
         select: { slug: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
       }),

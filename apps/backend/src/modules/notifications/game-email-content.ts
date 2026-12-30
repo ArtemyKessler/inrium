@@ -105,7 +105,7 @@ export function composeGameEmail({ type, recipient, game, notifications }: Deliv
 
   if (type === GameEventType.APPLICATION_SUBMITTED) {
     const pending = notifications.filter(
-      ({ event }) => event.application?.status === GameApplicationStatus.PENDING,
+      ({ event }) => event?.application?.status === GameApplicationStatus.PENDING,
     ).length;
     if (!pending) return null;
     return {
@@ -117,7 +117,7 @@ export function composeGameEmail({ type, recipient, game, notifications }: Deliv
   }
 
   if (type === GameEventType.GAME_RESCHEDULED) {
-    const { previousStartsAt } = (notifications[0]?.event.data ?? {}) as { previousStartsAt?: string | null };
+    const { previousStartsAt } = (notifications[0]?.event?.data ?? {}) as { previousStartsAt?: string | null };
     const before = previousStartsAt ? minutes(new Date(previousStartsAt)) : null;
     const now = game.startsAt ? minutes(game.startsAt) : null;
     const takesPart = isMaster || game.applications.some(({ userId }) => userId === recipient.id);
@@ -136,7 +136,7 @@ export function composeGameEmail({ type, recipient, game, notifications }: Deliv
   }
 
   const decision = DECISIONS[type];
-  if (!decision || notifications.at(-1)?.event.application?.status !== decision.status) return null;
+  if (!decision || notifications.at(-1)?.event?.application?.status !== decision.status) return null;
   return {
     subject: `${decision.subject}: ${title}`,
     body: `${decision.body} ${title}.${type === GameEventType.APPLICATION_APPROVED ? `\n${when}` : ''}`,
