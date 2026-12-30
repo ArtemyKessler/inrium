@@ -121,6 +121,11 @@ export default async function ContentSlugPage({ params }: Props) {
                 {item.category.name}
               </Link>
             )}
+            {item.community && (
+              <Link href={`/communities/${item.community.slug}`} style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-text)', background: 'var(--bg-card)', border: '1px solid var(--border)', padding: '3px 10px', borderRadius: 20, textDecoration: 'none' }}>
+                Спільнота: {item.community.name}
+              </Link>
+            )}
             <time style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>{publishedDate}</time>
             {item.author && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>· {item.author.displayName}</span>}
           </div>

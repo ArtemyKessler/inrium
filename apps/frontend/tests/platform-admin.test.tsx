@@ -11,13 +11,13 @@ const labels = (extra?: Partial<AuthUser>) => userMenuLinks(user(extra)).map((l)
 
 describe('меню користувача', () => {
   it('права додають посилання незалежно від ролі', () => {
-    expect(labels()).toEqual(['Профіль', 'Мої заявки']);
-    expect(labels({ isModerator: true, isAuthor: true })).toEqual(['Профіль', 'Мої заявки', 'Мої статті', 'Модерація']);
+    expect(labels()).toEqual(['Профіль', 'Мої заявки', 'Мої спільноти']);
+    expect(labels({ isModerator: true, isAuthor: true })).toEqual(['Профіль', 'Мої заявки', 'Мої спільноти', 'Мої статті', 'Модерація']);
   });
 
   it('майстер без ролі далі бачить свої ігри, адмін усе потрібне', () => {
     expect(labels({ hasGames: true })).toContain('Мої ігри');
-    expect(labels({ role: 'ADMIN' })).toEqual(['Профіль', 'Мої заявки', 'Мої ігри', 'Модерація', 'Адмінка']);
+    expect(labels({ role: 'ADMIN' })).toEqual(['Профіль', 'Мої заявки', 'Мої спільноти', 'Мої ігри', 'Модерація', 'Адмінка']);
   });
 });
 

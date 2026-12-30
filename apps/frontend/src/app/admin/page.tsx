@@ -40,7 +40,7 @@ const QUICK_LINKS = [
   { label: 'Ігри', desc: 'Усі ігри сайту', href: '/admin/games', icon: '🗓️', soon: false },
   { label: 'Модерація', desc: 'Перевірка ігор і скарги', href: '/moderation', icon: '🛡️', soon: false },
   { label: 'Журнал дій', desc: 'Хто, що і коли змінив', href: '/admin/actions', icon: '🧾', soon: false },
-  { label: 'Спільноти', desc: 'Керування спільнотами', href: '/admin/communities', icon: '👥', soon: false },
+  { label: 'Спільноти', desc: 'Спільноти, їхні адміни та нові заявки', href: '/admin/communities', icon: '👥', soon: false },
   { label: 'Головна сторінка', desc: 'Блоки та виділений контент', href: '/admin/home-blocks', icon: '🏠', soon: false },
   { label: 'Банер головної', desc: 'Візуальний конструктор слайдів', href: '/admin/home-banner', icon: '🖼️', soon: false },
   { label: 'Оформлення сайту', desc: 'Фон бічних смуг навколо вмісту', href: '/admin/appearance', icon: '🎨', soon: false },

@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ 
 import Header from '@/components/Header';
 
 const item = (type: NotificationType, extra: Partial<NotificationItem> = {}): NotificationItem => ({
-  id: 'n', type, gameTitle: 'Прокляття Страда', playerName: 'Олена', previousStartsAt: null, startsAt: null, reason: null,
+  id: 'n', type, gameTitle: 'Прокляття Страда', communityName: null, itemTitle: null, playerName: 'Олена', previousStartsAt: null, startsAt: null, reason: null,
   url: '/my/applications', readAt: null, createdAt: '2027-01-10T10:00:00.000Z', ...extra,
 });
 

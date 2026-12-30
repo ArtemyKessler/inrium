@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import type { ContentItemAdmin, CreateContentPayload, ContentType, ContentStatus } from '@/lib/api';
 import { apiCreateContent, apiUpdateContent } from '@/lib/api';
 import MarkdownEditor from '@/components/MarkdownEditor';
+import CommunitySelect from '@/components/communities/CommunitySelect';
+import { useAuth } from '@/context/AuthContext';
 import ImageUpload from '@/components/ImageUpload';
 import { coverFocusFromEntity, coverFocusToPayload } from '@/lib/cover-focus';
 
@@ -72,6 +74,8 @@ const labelStyle = {
 export default function ContentForm({ initial, basePath = '/admin/content', articleOnly = false }: ContentFormProps) {
   const router = useRouter();
   const isEdit = !!initial;
+  const { user } = useAuth();
+  const isOwn = !initial || initial.author?.id === user?.id;
 
   const [title, setTitle] = useState(initial?.title ?? '');
   const [slug, setSlug] = useState(initial?.slug ?? '');
@@ -79,6 +83,7 @@ export default function ContentForm({ initial, basePath = '/admin/content', arti
   const [status, setStatus] = useState<ContentStatus>(initial?.status ?? 'DRAFT');
   const [excerpt, setExcerpt] = useState(initial?.excerpt ?? '');
   const [content, setContent] = useState(initial?.content ?? '');
+  const [communityId, setCommunityId] = useState(initial?.community?.id ?? '');
   const [coverImageUrl, setCoverImageUrl] = useState(initial?.coverImageUrl ?? '');
   const [coverFocus, setCoverFocus] = useState(() => coverFocusFromEntity(initial));
   const [isFeatured, setIsFeatured] = useState(initial?.isFeatured ?? false);
@@ -113,6 +118,7 @@ export default function ContentForm({ initial, basePath = '/admin/content', arti
       content: content.trim(),
       coverImageUrl: isEdit ? coverImageUrl.trim() : (coverImageUrl.trim() || undefined),
       ...coverFocusToPayload(coverFocus),
+      communityId: isEdit ? communityId : (communityId || undefined),
       isFeatured: articleOnly ? undefined : isFeatured,
     };
 
@@ -192,6 +198,18 @@ export default function ContentForm({ initial, basePath = '/admin/content', arti
           </select>
         </div>
       </div>
+
+      {/* Community tag */}
+      {type === 'ARTICLE' && (
+        <CommunitySelect
+          value={communityId}
+          onChange={setCommunityId}
+          current={initial?.community}
+          isOwn={isOwn}
+          labelStyle={labelStyle}
+          inputStyle={inputStyle}
+        />
+      )}
 
       {/* Excerpt */}
       <div>

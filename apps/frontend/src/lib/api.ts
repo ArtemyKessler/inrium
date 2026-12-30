@@ -35,6 +35,13 @@ export interface CoverFocusFields {
   coverScale?: number;
 }
 
+/** Тег спільноти на грі або статті. */
+export interface CommunityTag {
+  id: string;
+  slug: string;
+  name: string;
+}
+
 export interface ContentItem {
   id: string;
   slug: string;
@@ -52,6 +59,7 @@ export interface ContentItem {
   author: ContentAuthor | null;
   category: ContentCategory | null;
   tags: Array<{ tag: { id: string; name: string; slug: string } }>;
+  community?: CommunityTag | null;
 }
 
 export interface ContentItemFull extends ContentItem {
@@ -77,6 +85,7 @@ export interface ContentQuery {
   limit?: number;
   category?: string;
   tag?: string;
+  community?: string;
   search?: string;
 }
 
@@ -381,6 +390,7 @@ export interface ContentItemAdmin {
   author: ContentAuthor | null;
   category: ContentCategory | null;
   tags: Array<{ tag: { id: string; name: string; slug: string } }>;
+  community?: { id: string; name: string } | null;
 }
 
 export interface ContentListAdmin {
@@ -412,6 +422,8 @@ export interface CreateContentPayload {
   coverScale?: number;
   isFeatured?: boolean;
   categoryId?: string;
+  /** Порожній рядок знімає тег. */
+  communityId?: string;
 }
 
 export type UpdateContentPayload = Partial<CreateContentPayload>;
@@ -785,6 +797,7 @@ export interface GameListItem {
   updatedAt: string;
   master: GameMaster;
   gameSystem: { id: string; slug: string; title: string } | null;
+  community?: CommunityTag | null;
   approvedCount: number;
   approvedPlayers?: string[];
 }
@@ -802,7 +815,7 @@ export interface GameList extends PaginatedList {
 }
 
 export async function apiGetGames(
-  query: { status?: string; gameSystemId?: string; search?: string; page?: number; limit?: number } = {},
+  query: { status?: string; gameSystemId?: string; community?: string; when?: 'upcoming' | 'past'; search?: string; page?: number; limit?: number } = {},
 ): Promise<GameList> {
   const qs = buildQuery(query);
   return apiFetch<GameList>(`/games${qs}`, publicData(['games', 'users', 'systems'], { store: !query.search }));
@@ -887,6 +900,8 @@ export interface CreateGamePayload {
   maxPlayers?: number;
   startsAt?: string | null;
   gameSystemId?: string;
+  /** Порожній рядок знімає тег. */
+  communityId?: string;
   coverImageUrl?: string;
   coverPositionX?: number;
   coverPositionY?: number;
@@ -914,7 +929,8 @@ export async function apiGetMyApplications(): Promise<MyGameApplication[]> {
   return apiFetchAuth<MyGameApplication[]>('/games/my/applications');
 }
 
-export interface ManagedGame extends GameListItem, GameReviewState {
+export interface ManagedGame extends Omit<GameListItem, 'community'>, GameReviewState {
+  community: { id: string; name: string } | null;
   applicationCount: number;
 }
 
@@ -996,8 +1012,17 @@ export interface Community {
   updatedAt: string;
 }
 
+export interface PublicCommunity extends Community {
+  memberCount: number;
+}
+
+export interface CommunityDetail extends PublicCommunity {
+  /** false, якщо в спільноти немає адміна, який прийме заявку. */
+  acceptsRequests: boolean;
+}
+
 export interface CommunityList extends PaginatedList {
-  items: Community[];
+  items: PublicCommunity[];
 }
 
 export async function apiGetCommunities(
@@ -1007,9 +1032,111 @@ export async function apiGetCommunities(
   return apiFetch<CommunityList>(`/communities${qs}`, publicData(['communities'], { store: !query.search }));
 }
 
-export async function apiGetCommunityBySlug(slug: string): Promise<Community> {
-  return apiFetch<Community>(`/communities/${slug}`, publicData(['communities']));
+export async function apiGetCommunityBySlug(slug: string): Promise<CommunityDetail> {
+  return apiFetch<CommunityDetail>(`/communities/${slug}`, publicData(['communities']));
 }
+
+// ─── Community members ────────────────────────────────────────────────────────
+
+export type CommunityMemberStatus = 'PENDING' | 'MEMBER' | 'REJECTED' | 'WITHDRAWN' | 'LEFT' | 'REMOVED';
+
+export interface CommunityMembership {
+  status: CommunityMemberStatus;
+  isAdmin: boolean;
+}
+
+export interface MyCommunity extends CommunityMembership {
+  community: CommunityTag & { isPublished: boolean };
+  /** Скільки заявок чекає; завжди 0, якщо людина не адмін спільноти. */
+  pendingCount: number;
+}
+
+export interface MyCommunities {
+  memberships: MyCommunity[];
+  proposals: Array<{ id: string; name: string; reviewStatus: 'PENDING' | 'RETURNED'; reviewReason: string | null }>;
+}
+
+type MembershipResult = { membership: CommunityMembership | null };
+
+const post = <T>(path: string, body: object = {}) =>
+  apiFetchAuth<T>(path, { method: 'POST', body: JSON.stringify(body) });
+
+export const apiGetMyCommunities = () => apiFetchAuth<MyCommunities>('/communities/my/list');
+export const apiGetMembership = (id: string) => apiFetchAuth<MembershipResult>(`/communities/${id}/membership`);
+export const apiJoinCommunity = (id: string, message?: string) =>
+  post<MembershipResult>(`/communities/${id}/join`, { message });
+/** Відкликає заявку або виводить зі спільноти. */
+export const apiLeaveCommunity = (id: string) => post<MembershipResult>(`/communities/${id}/leave`);
+
+export interface ManagedCommunity extends PublicCommunity {
+  pendingCount: number;
+}
+
+export interface CommunityMemberRow extends CommunityMembership {
+  message: string | null;
+  updatedAt: string;
+  user: { id: string; displayName: string; avatarUrl: string | null };
+}
+
+export const apiGetManagedCommunity = (id: string) => apiFetchAuth<ManagedCommunity>(`/communities/${id}/manage`);
+
+export async function apiGetCommunityMembers(
+  id: string,
+  query: { status: 'PENDING' | 'MEMBER'; page?: number; search?: string },
+): Promise<Paged<CommunityMemberRow>> {
+  return apiFetchAuth<Paged<CommunityMemberRow>>(`/communities/${id}/members${buildQuery(query)}`);
+}
+
+export async function apiDecideMember(
+  id: string,
+  userId: string,
+  action: 'approve' | 'reject' | 'remove',
+  reason?: string,
+): Promise<void> {
+  await post(`/communities/${id}/members/${userId}/${action}`, action === 'approve' ? {} : { reason });
+}
+
+export interface CommunityPagePayload {
+  description: string;
+  /** Лише порожній рядок: прибрати обкладинку. */
+  coverImageUrl?: '';
+  coverPositionX?: number;
+  coverPositionY?: number;
+  coverScale?: number;
+}
+
+export async function apiUpdateCommunityPage(id: string, payload: CommunityPagePayload): Promise<void> {
+  await apiFetchAuth(`/communities/${id}/page`, { method: 'PATCH', body: JSON.stringify(payload) });
+}
+
+export async function apiUploadCommunityCover(id: string, file: File): Promise<UploadImageResult> {
+  const result = await apiUploadFile<{ upload: UploadImageResult }>(`/communities/${id}/cover`, file, {
+    401: 'Увійдіть в акаунт',
+    403: 'Недостатньо прав для завантаження обкладинки',
+    413: 'Файл занадто великий (макс. 5 MB)',
+    415: 'Дозволені лише JPG, PNG або WebP',
+  });
+  return result.upload;
+}
+
+export async function apiUntagCommunity(id: string, kind: 'games' | 'articles', itemId: string, reason?: string): Promise<void> {
+  await post(`/communities/${id}/${kind}/${itemId}/untag`, { reason });
+}
+
+// ─── Community proposals ──────────────────────────────────────────────────────
+
+export interface CommunityProposal extends Omit<Community, 'isPublished' | 'createdAt'> {
+  reviewStatus: 'PENDING' | 'RETURNED';
+  reviewReason: string | null;
+}
+
+export type CommunityProposalPayload = CommunityPagePayload & { name: string };
+
+export const apiProposeCommunity = (payload: CommunityProposalPayload) =>
+  post<CommunityProposal>('/communities/proposals', payload);
+export const apiGetProposal = (id: string) => apiFetchAuth<CommunityProposal>(`/communities/proposals/${id}`);
+export const apiUpdateProposal = (id: string, payload: CommunityProposalPayload) =>
+  apiFetchAuth<CommunityProposal>(`/communities/proposals/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
 
 // ─── Admin users ──────────────────────────────────────────────────────────────
 
@@ -1095,7 +1222,12 @@ export type AdminActionType =
   | 'APPLICATION_APPROVED'
   | 'APPLICATION_REJECTED'
   | 'APPLICATION_CANCELLED'
-  | 'PLAYER_REMOVED';
+  | 'PLAYER_REMOVED'
+  | 'COMMUNITY_ADMIN_GRANTED'
+  | 'COMMUNITY_ADMIN_REVOKED'
+  | 'COMMUNITY_APPROVED'
+  | 'COMMUNITY_RETURNED'
+  | 'COMMUNITY_DELETED';
 
 type ActionData = Record<string, string | number | null> | null;
 
@@ -1104,7 +1236,7 @@ export interface AdminAction {
   type: AdminActionType;
   /** null — серверна команда. */
   actor: { id: string; displayName: string; email: string } | null;
-  target: { type: 'USER' | 'GAME'; id: string; name: string | null };
+  target: { type: 'USER' | 'GAME' | 'COMMUNITY'; id: string; name: string | null };
   reason: string | null;
   before: ActionData;
   after: ActionData;
@@ -1149,8 +1281,8 @@ export interface ReviewGame {
   conductedGames: number;
 }
 
-export async function apiGetModerationSummary(): Promise<{ games: number; reports: number }> {
-  return apiFetchAuth<{ games: number; reports: number }>('/moderation/summary');
+export async function apiGetModerationSummary(): Promise<{ games: number; reports: number; communities: number }> {
+  return apiFetchAuth<{ games: number; reports: number; communities: number }>('/moderation/summary');
 }
 
 export async function apiGetReviewQueue(page = 1): Promise<Paged<ReviewGame>> {
@@ -1227,8 +1359,31 @@ export async function apiGetAdminStats(): Promise<AdminStats> {
 
 // ─── Admin communities ────────────────────────────────────────────────────────
 
-export async function apiGetAdminCommunities(): Promise<Community[]> {
-  return apiFetchAuth<Community[]>('/communities/admin/list');
+export interface AdminCommunity extends PublicCommunity {
+  adminCount: number;
+  pendingCount: number;
+}
+
+export async function apiGetAdminCommunities(): Promise<AdminCommunity[]> {
+  return apiFetchAuth<AdminCommunity[]>('/communities/admin/list');
+}
+
+export type WaitingProposal = CommunityProposal & { proposedBy: { id: string; displayName: string } };
+
+export const apiGetProposalQueue = ({ page }: { page: number }) =>
+  apiFetchAuth<Paged<WaitingProposal>>(`/communities/admin/proposals?page=${page}`);
+
+/** updatedAt — версія, яку бачив адмін: змінену відтоді заявку сервер не схвалить. */
+export async function apiApproveCommunity(id: string, updatedAt: string): Promise<void> {
+  await post(`/communities/${id}/approve`, { updatedAt });
+}
+
+export async function apiReturnCommunity(id: string, reason: string): Promise<void> {
+  await post(`/communities/${id}/return`, { reason });
+}
+
+export async function apiSetCommunityAdmin(id: string, userId: string, isAdmin: boolean): Promise<void> {
+  await apiFetchAuth(`/communities/${id}/admins/${userId}`, isAdmin ? { method: 'PUT', body: '{}' } : { method: 'DELETE' });
 }
 
 export async function apiCreateCommunity(payload: {
@@ -1282,12 +1437,26 @@ export type NotificationType =
   | 'GAME_CANCELLED'
   | 'GAME_APPROVED'
   | 'GAME_RETURNED'
-  | 'GAME_REMOVED';
+  | 'GAME_REMOVED'
+  | 'JOIN_REQUESTED'
+  | 'JOIN_APPROVED'
+  | 'JOIN_REJECTED'
+  | 'MEMBER_REMOVED'
+  | 'COMMUNITY_ADMIN_GRANTED'
+  | 'COMMUNITY_ADMIN_REVOKED'
+  | 'COMMUNITY_APPROVED'
+  | 'COMMUNITY_RETURNED'
+  | 'COMMUNITY_UNTAGGED';
 
 export interface NotificationItem {
   id: string;
   type: NotificationType;
-  gameTitle: string;
+  /** Заповнено в сповіщеннях про ігри. */
+  gameTitle: string | null;
+  /** Заповнено в сповіщеннях про спільноти. */
+  communityName: string | null;
+  /** Гра або стаття, з якої зняли тег спільноти. */
+  itemTitle: string | null;
   playerName: string | null;
   previousStartsAt: string | null;
   startsAt: string | null;

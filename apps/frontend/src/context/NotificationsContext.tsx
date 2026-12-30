@@ -12,7 +12,7 @@ interface NotificationsContextValue {
   unread: number;
   setUnread: (count: number) => void;
   /** Справи, що чекають модератора; null, якщо людина не модератор або число ще невідоме. */
-  moderation: { games: number; reports: number } | null;
+  moderation: { games: number; reports: number; communities: number } | null;
   refreshModeration: () => Promise<void>;
 }
 
@@ -34,12 +34,11 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   const [state, setState] = useState<{ userId: string; count: number } | null>(null);
 
   const moderatorId = user && canModerate(user) ? user.id : undefined;
-  const [summary, setSummary] = useState<{ userId: string; games: number; reports: number } | null>(null);
+  const [summary, setSummary] = useState<{ userId: string; games: number; reports: number; communities: number } | null>(null);
   const refreshModeration = useCallback(async () => {
     if (!moderatorId) return;
     try {
-      const { games, reports } = await apiGetModerationSummary();
-      setSummary({ userId: moderatorId, games, reports });
+      setSummary({ userId: moderatorId, ...(await apiGetModerationSummary()) });
     } catch {
       // Як і лічильник сповіщень, це лише підказка.
     }

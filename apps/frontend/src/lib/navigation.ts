@@ -31,6 +31,7 @@ export function userMenuLinks({ role, hasGames, isModerator, isAuthor }: AuthUse
   return [
     { label: 'Профіль', href: '/profile' },
     { label: 'Мої заявки', href: '/my/applications' },
+    { label: 'Мої спільноти', href: '/my/communities' },
     ...(canCreateGames(role) || hasGames ? [{ label: 'Мої ігри', href: '/my/games' }] : []),
     ...(isAuthor ? [{ label: 'Мої статті', href: '/my/articles' }] : []),
     ...(canModerate({ role, isModerator }) ? [{ label: 'Модерація', href: '/moderation' }] : []),

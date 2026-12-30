@@ -127,6 +127,7 @@ export default function Header({ overlay = false }: HeaderProps) {
         <Link key={link.href} href={link.href} onClick={closeMenus} className="site-menu__link">
           {link.label}
           {link.href === '/moderation' && toModerate > 0 && ` (${toModerate})`}
+          {link.href === '/admin' && Boolean(moderation?.communities) && ` (${moderation?.communities})`}
         </Link>
       ))}
       <button type="button" onClick={() => void handleLogout()} className="site-menu__link site-menu__link--danger">

@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import { resolveMediaUrl, type Community, type ContentItem, type GameListItem, type GameSystem } from '@/lib/api';
 import { coverFocusFromEntity } from '@/lib/cover-focus';
 import { recruitmentStatusLabel } from '@/lib/game-labels';
+import { markdownToText } from '@/lib/markdown-text';
 
 const TYPE_LABEL: Record<string, string> = {
   NEWS: 'Новини', ARTICLE: 'Стаття', GAME_SYSTEM: 'Ігрова система', KIT: 'Матеріал', HELP_PAGE: 'Довідка',
@@ -137,7 +138,7 @@ export function CommunityCard({ community }: { community: Pick<Community, 'name'
         <Link href={`/communities/${community.slug}`} className="home-card__link">{community.name}</Link>
       </h3>
       <div className="home-card__body">
-        {community.description && <p className="home-card__text line-clamp-3">{community.description}</p>}
+        {community.description && <p className="home-card__text line-clamp-3">{markdownToText(community.description)}</p>}
       </div>
     </article>
   );

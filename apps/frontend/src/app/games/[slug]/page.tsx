@@ -102,6 +102,14 @@ export default async function GameDetailPage({ params }: Props) {
               </Link>
             </div>
           )}
+          {game.community && (
+            <div>
+              🏰 Спільнота:{' '}
+              <Link href={`/communities/${game.community.slug}`} style={{ color: 'var(--accent-text)' }}>
+                {game.community.name}
+              </Link>
+            </div>
+          )}
           {game.maxPlayers != null && (
             <div>
               👥 Гравці: {game.approvedCount} / {game.maxPlayers}

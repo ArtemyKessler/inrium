@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { fromKyivInput, toKyivInput } from '@inrium/shared';
 import VisitorTime from '@/components/VisitorTime';
 import MarkdownEditor from '@/components/MarkdownEditor';
+import CommunitySelect from '@/components/communities/CommunitySelect';
 import ImageUpload from '@/components/ImageUpload';
 import {
   apiCreateGame,
@@ -78,6 +79,7 @@ export default function GameForm({ initial }: GameFormProps) {
   const [maxPlayers, setMaxPlayers] = useState(initial?.maxPlayers?.toString() ?? '');
   const [startsAt, setStartsAt] = useState(toKyivInput(initial?.startsAt));
   const [gameSystemId, setGameSystemId] = useState(initial?.gameSystem?.id ?? '');
+  const [communityId, setCommunityId] = useState(initial?.community?.id ?? '');
   const [coverImageUrl, setCoverImageUrl] = useState(initial?.coverImageUrl ?? '');
   const [coverFocus, setCoverFocus] = useState(() => coverFocusFromEntity(initial));
   const [systems, setSystems] = useState<Array<{ id: string; title: string }>>([]);
@@ -115,6 +117,7 @@ export default function GameForm({ initial }: GameFormProps) {
       // Незмінену дату не надсилаємо, щоб збереження інших полів не могло її зсунути; null прибирає дату.
       startsAt: startsAt === toKyivInput(initial?.startsAt) ? undefined : fromKyivInput(startsAt),
       gameSystemId: gameSystemId || undefined,
+      communityId: isEdit ? communityId : (communityId || undefined),
       coverImageUrl: isEdit ? coverImageUrl.trim() : (coverImageUrl.trim() || undefined),
       ...coverFocusToPayload(coverFocus),
     };
@@ -199,6 +202,14 @@ export default function GameForm({ initial }: GameFormProps) {
           </select>
         </div>
       </div>
+      <CommunitySelect
+        value={communityId}
+        onChange={setCommunityId}
+        current={initial?.community}
+        isOwn={isOwn}
+        labelStyle={labelStyle}
+        inputStyle={inputStyle}
+      />
       {publishing?.needsReview && (
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--text-muted)' }}>
           Поки ви не провели {publishing.required} гри, кожну нову гру перевіряє модератор, і лише потім вона

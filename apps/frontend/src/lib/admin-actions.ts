@@ -23,6 +23,11 @@ export const ACTION_LABEL: Record<AdminActionType, string> = {
   APPLICATION_REJECTED: 'Відхилено заявку',
   APPLICATION_CANCELLED: 'Відкликано заявку',
   PLAYER_REMOVED: 'Виключено гравця',
+  COMMUNITY_ADMIN_GRANTED: 'Призначено адміном спільноти',
+  COMMUNITY_ADMIN_REVOKED: 'Забрано право адміна спільноти',
+  COMMUNITY_APPROVED: 'Спільноту схвалено',
+  COMMUNITY_RETURNED: 'Спільноту повернено автору',
+  COMMUNITY_DELETED: 'Спільноту видалено',
 };
 
 export const REPORT_REASON_LABEL: Record<ReportReason, string> = {
@@ -46,6 +51,7 @@ const CHANGED_ONLY: Record<string, string> = {
   description: 'Опис змінено',
   coverImageUrl: 'Обкладинку змінено',
   gameSystemId: 'Систему змінено',
+  communityId: 'Спільноту змінено',
 };
 
 function fieldValue(field: string, value: string | number | null | undefined): string {
@@ -65,6 +71,7 @@ export function actionDetails({ type, before, after }: Pick<AdminAction, 'type' 
         `${FIELD_LABEL[field] ?? field}: ${fieldValue(field, before?.[field])} → ${fieldValue(field, after?.[field])}`,
     );
   }
+  if (after?.community) return [`Спільнота: ${after.community}`];
   if (after?.reports) return [`Скарг: ${after.reports}`];
   if (after?.status && before?.status) {
     const label = (status: string | number) => APPLICATION_STATUS_LABEL[status] ?? String(status);
