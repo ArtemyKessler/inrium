@@ -6,6 +6,7 @@ export interface UserPublic {
   displayName: string;
   role: UserRole;
   status: UserStatus;
+  isModerator: boolean;
   avatarUrl: string | null;
   bio: string | null;
   emailVerified?: boolean;
@@ -25,7 +26,7 @@ export interface IssuedTokens {
 /** Результат login: cookie-токени + публічний користувач (для JSON). */
 export interface LoginResult {
   tokens: IssuedTokens;
-  user: UserPublic;
+  user: MeResult;
 }
 
 /** Результат refresh. `tokens.refreshToken` порожній, якщо refresh вже ротовано паралельним запитом. */
@@ -38,4 +39,7 @@ export interface RefreshResult {
 }
 
 /** Fields returned on GET /auth/me */
-export type MeResult = UserPublic;
+export interface MeResult extends UserPublic {
+  /** Є власні ігри: ними можна керувати й без ролі майстра. */
+  hasGames: boolean;
+}

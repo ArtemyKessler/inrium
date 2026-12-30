@@ -1,33 +1,23 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import { GameEventType, Prisma, UserRole, UserStatus } from '@prisma/client';
+import { AdminActionType, GameEventType, Prisma, UserRole, UserStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { GamesService } from '../games/games.service';
+import { AdminActionsService } from '../admin-actions/admin-actions.service';
+import { USER_SELECT } from '../auth/user-select';
 import type { UserPublic } from '../auth/types/auth-response.type';
 import type { ChangePasswordDto } from './dto/change-password.dto';
+import type { AdminUpdateRightsDto } from './dto/admin-update-rights.dto';
 import type { DeleteAccountDto } from './dto/delete-account.dto';
 import type { UpdateProfileDto } from './dto/update-profile.dto';
 
 const DELETE_CONFIRMATION = 'ВИДАЛИТИ';
-
-const USER_SELECT = {
-  id: true,
-  email: true,
-  displayName: true,
-  role: true,
-  status: true,
-  avatarUrl: true,
-  bio: true,
-  emailVerified: true,
-  gameEmailsEnabled: true,
-  createdAt: true,
-  updatedAt: true,
-} as const;
 
 const PUBLIC_PROFILE_SELECT = {
   id: true,
@@ -43,6 +33,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly games: GamesService,
+    private readonly actions: AdminActionsService,
   ) {}
 
   async updateProfile(userId: string, dto: UpdateProfileDto): Promise<UserPublic> {
@@ -121,8 +112,7 @@ export class UsersService {
 
     await this.prisma.$transaction(
       async (tx) => {
-        // Видалення йдуть по одному: кожне блокує багато ігор, і два одночасні могли б чекати одне одного.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('delete-account'))`;
+        await this.lockAccountChanges(tx);
         const [locked] = await tx.$queryRaw<Array<{ role: UserRole; status: UserStatus }>>`
           SELECT role, status FROM "User" WHERE id = ${userId} FOR NO KEY UPDATE`;
         if (locked?.status !== UserStatus.ACTIVE) throw new NotFoundException('Користувача не знайдено');
@@ -170,6 +160,7 @@ export class UsersService {
         avatarUrl: null,
         bio: null,
         role: UserRole.PLAYER,
+        isModerator: false,
         status: UserStatus.DELETED,
         emailVerified: false,
         emailVerificationToken: null,
@@ -221,16 +212,74 @@ export class UsersService {
     };
   }
 
-  async adminUpdateRole(userId: string, role: UserRole): Promise<UserPublic> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user || user.status === UserStatus.DELETED) {
-      throw new NotFoundException('Користувача не знайдено');
-    }
-
-    return this.prisma.user.update({
-      where: { id: userId },
-      data: { role },
-      select: USER_SELECT,
+  async adminUpdateRole(actor: UserPublic, userId: string, role: UserRole): Promise<UserPublic> {
+    return this.changeAccount(actor, userId, async (tx, before) => {
+      if (before.role === role) return {};
+      await this.actions.record(tx, {
+        type: AdminActionType.ROLE_CHANGED,
+        actorId: actor.id,
+        target: { type: 'USER', id: userId },
+        before: { role: before.role },
+        after: { role },
+      });
+      return { role };
     });
+  }
+
+  async adminUpdateRights(actor: UserPublic, userId: string, dto: AdminUpdateRightsDto): Promise<UserPublic> {
+    if (dto.isModerator === undefined) throw new BadRequestException('Немає прав для зміни');
+    return this.changeAccount(actor, userId, async (tx, before) => {
+      const data: Prisma.UserUpdateInput = {};
+      if (dto.isModerator !== undefined && dto.isModerator !== before.isModerator) {
+        data.isModerator = dto.isModerator;
+        await this.actions.record(tx, {
+          type: dto.isModerator ? AdminActionType.MODERATOR_GRANTED : AdminActionType.MODERATOR_REVOKED,
+          actorId: actor.id,
+          target: { type: 'USER', id: userId },
+        });
+      }
+      return data;
+    });
+  }
+
+  /**
+   * Зміна чужого акаунта адміном. Себе змінити не можна, а роль того, хто діє, перечитується під спільним
+   * блокуванням: тому після будь-яких одночасних дій лишається щонайменше один адміністратор.
+   */
+  private async changeAccount(
+    actor: UserPublic,
+    userId: string,
+    change: (tx: Prisma.TransactionClient, before: UserPublic) => Promise<Prisma.UserUpdateInput>,
+  ): Promise<UserPublic> {
+    if (actor.id === userId) {
+      throw new ForbiddenException('Змінити власний акаунт тут не можна. Попросіть іншого адміністратора.');
+    }
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.lockAccountChanges(tx);
+        const admin = await tx.user.findUnique({
+          where: { id: actor.id, role: UserRole.ADMIN, status: UserStatus.ACTIVE },
+          select: { id: true },
+        });
+        if (!admin) throw new ForbiddenException('Ви більше не адміністратор');
+
+        await tx.$executeRaw`SELECT id FROM "User" WHERE id = ${userId} FOR NO KEY UPDATE`;
+        const before = await tx.user.findUnique({ where: { id: userId }, select: USER_SELECT });
+        if (!before || before.status === UserStatus.DELETED) {
+          throw new NotFoundException('Користувача не знайдено');
+        }
+        return tx.user.update({ where: { id: userId }, data: await change(tx, before), select: USER_SELECT });
+      },
+      { maxWait: 10_000, timeout: 30_000 },
+    );
+  }
+
+  /**
+   * Ролі, права, блокування й видалення акаунтів ідуть по одному. Інакше двоє адмінів могли б одночасно
+   * зняти роль одне з одного, а дві дії, що зачіпають багато ігор, чекали б одна одну.
+   * Той самий ключ у scripts/grant-admin.ts.
+   */
+  private async lockAccountChanges(tx: Prisma.TransactionClient): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('account-changes'))`;
   }
 }

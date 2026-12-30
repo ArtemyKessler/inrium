@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import {
+  AdminActionType,
   GameApplicationStatus,
   GameEventType,
   GameStatus,
@@ -19,6 +20,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { generateSlug } from '../content/utils/slug.util';
 import type { UserPublic } from '../auth/types/auth-response.type';
+import { AdminActionsService, type AdminActionInput } from '../admin-actions/admin-actions.service';
 import { GameEventsService } from './game-events.service';
 import type { ApplyGameDto } from './dto/apply-game.dto';
 import type { CreateGameDto } from './dto/create-game.dto';
@@ -109,6 +111,26 @@ interface ApplicationChange {
   cause?: string;
 }
 
+function canPublish(user: UserPublic): boolean {
+  return user.role === UserRole.GAME_MASTER || user.role === UserRole.ADMIN;
+}
+
+/** Поля форми, зміни яких адміном потрапляють у журнал. */
+const LOGGED_FIELDS = [
+  'title', 'slug', 'description', 'status', 'maxPlayers', 'startsAt', 'gameSystemId', 'coverImageUrl',
+] as const;
+
+/** Лише змінені поля: порівнюються так, як вони лягають у JSON. */
+function changedFields(before: Game, after: Game) {
+  const pick = (game: Game) => JSON.parse(JSON.stringify(game)) as Record<string, string | number | null>;
+  const [a, b] = [pick(before), pick(after)];
+  const changed = LOGGED_FIELDS.filter((field) => a[field] !== b[field]);
+  return {
+    before: Object.fromEntries(changed.map((field) => [field, a[field]])),
+    after: Object.fromEntries(changed.map((field) => [field, b[field]])),
+  };
+}
+
 const CLOSED_STATUSES: GameStatus[] = [GameStatus.FINISHED, GameStatus.CANCELLED];
 
 const ACTIVE_APPLICATION_STATUSES: GameApplicationStatus[] = [
@@ -152,6 +174,7 @@ export class GamesService {
     private readonly prisma: PrismaService,
     private readonly uploads: UploadsService,
     private readonly events: GameEventsService,
+    private readonly actions: AdminActionsService,
   ) {}
 
   async list(query: GameQueryDto) {
@@ -259,7 +282,7 @@ export class GamesService {
   }
 
   async create(dto: CreateGameDto, user: UserPublic) {
-    if (user.role !== UserRole.GAME_MASTER && user.role !== UserRole.ADMIN) {
+    if (!canPublish(user)) {
       throw new ForbiddenException('Лише майстри можуть створювати ігри');
     }
 
@@ -312,6 +335,9 @@ export class GamesService {
         throw new ConflictException('Гру скасовано, змінити її вже не можна.');
       }
       if (dto.status === GameStatus.CANCELLED) throw new BadRequestException(USE_CANCEL_ACTION);
+      if (before.status === GameStatus.DRAFT && dto.status && dto.status !== GameStatus.DRAFT && !canPublish(user)) {
+        throw new ForbiddenException('Публікувати ігри можуть лише майстри');
+      }
       if (
         dto.status === GameStatus.DRAFT &&
         before.status !== GameStatus.DRAFT &&
@@ -374,6 +400,10 @@ export class GamesService {
         });
       }
 
+      const changes = changedFields(before, await tx.game.findUniqueOrThrow({ where: { id } }));
+      if (Object.keys(changes.after).length) {
+        await this.logIfForeign(tx, user, { ...before, title: updated.title }, { type: AdminActionType.GAME_EDITED, ...changes });
+      }
       return updated;
     });
   }
@@ -381,11 +411,12 @@ export class GamesService {
   async remove(id: string, user: UserPublic) {
     await this.findOwnedOrAdmin(id, user);
     await this.prisma.$transaction(async (tx) => {
-      await this.lockGame(tx, id);
+      const game = await this.lockGame(tx, id);
       if (await tx.gameApplication.count({ where: { gameId: id } })) {
         throw new ConflictException('На гру є заявки, тому видалити її не можна. Її можна скасувати.');
       }
       await tx.game.delete({ where: { id } });
+      await this.logIfForeign(tx, user, game, { type: AdminActionType.GAME_DELETED });
     });
   }
 
@@ -398,6 +429,7 @@ export class GamesService {
         throw new ConflictException('Завершену гру скасувати не можна.');
       }
       await this.cancelLocked(tx, game, user, { note: reason?.trim() || undefined });
+      await this.logIfForeign(tx, user, game, { type: AdminActionType.GAME_CANCELLED, reason });
     });
     return { id, status: GameStatus.CANCELLED };
   }
@@ -513,6 +545,7 @@ export class GamesService {
         from: GameApplicationStatus.PENDING,
         to: GameApplicationStatus.CANCELLED,
         event: GameEventType.APPLICATION_WITHDRAWN,
+        action: AdminActionType.APPLICATION_CANCELLED,
         conflict: 'Скасувати можна лише заявку «Очікує рішення»',
       }).then(({ application }) => application);
     }
@@ -526,6 +559,7 @@ export class GamesService {
         from: GameApplicationStatus.PENDING,
         to: GameApplicationStatus.REJECTED,
         event: GameEventType.APPLICATION_REJECTED,
+        action: AdminActionType.APPLICATION_REJECTED,
         note: reason?.trim() || undefined,
         conflict: 'Заявку можна відхилити лише у статусі «Очікує рішення».',
       }).then(({ application }) => application);
@@ -535,6 +569,7 @@ export class GamesService {
       from: GameApplicationStatus.PENDING,
       to: GameApplicationStatus.APPROVED,
       event: GameEventType.APPLICATION_APPROVED,
+      action: AdminActionType.APPLICATION_APPROVED,
       conflict: 'Заявку можна схвалити лише у статусі «Очікує рішення».',
     });
     return { ...application, game };
@@ -555,6 +590,7 @@ export class GamesService {
       from: GameApplicationStatus.APPROVED,
       to: GameApplicationStatus.REMOVED,
       event: GameEventType.PLAYER_REMOVED,
+      action: AdminActionType.PLAYER_REMOVED,
       note: reason?.trim() || undefined,
       conflict: 'Можна виключити лише схваленого гравця.',
     });
@@ -569,7 +605,7 @@ export class GamesService {
     gameId: string,
     appId: string,
     user: UserPublic,
-    change: ApplicationChange & { from: GameApplicationStatus; conflict: string },
+    change: ApplicationChange & { from: GameApplicationStatus; action: AdminActionType; conflict: string },
   ) {
     return this.prisma.$transaction(async (tx) => {
       const game = await this.lockGame(tx, gameId);
@@ -587,6 +623,14 @@ export class GamesService {
       }
 
       const { application, status } = await this.applyChange(tx, game, current, user, change);
+      if (current.userId !== user.id) {
+        await this.logIfForeign(tx, user, game, {
+          type: change.action,
+          reason: change.note,
+          before: { userId: current.userId, status: current.status },
+          after: { userId: current.userId, status: change.to },
+        });
+      }
 
       return {
         application,
@@ -843,10 +887,21 @@ export class GamesService {
       throw new ConflictException('Гру скасовано, змінити її вже не можна.');
     }
     const saved = await this.uploads.saveImage(file);
-    const updated = await this.prisma.game.update({
-      where: { id },
-      data: { coverImageUrl: saved.url, ...COVER_FOCUS_DEFAULTS },
-      select: GAME_SELECT,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const before = await this.lockGame(tx, id);
+      if (before.status === GameStatus.CANCELLED) {
+        throw new ConflictException('Гру скасовано, змінити її вже не можна.');
+      }
+      await this.logIfForeign(tx, user, before, {
+        type: AdminActionType.GAME_EDITED,
+        before: { coverImageUrl: before.coverImageUrl },
+        after: { coverImageUrl: saved.url },
+      });
+      return tx.game.update({
+        where: { id },
+        data: { coverImageUrl: saved.url, ...COVER_FOCUS_DEFAULTS },
+        select: GAME_SELECT,
+      });
     });
     const { _count, ...rest } = updated;
     return { ...rest, approvedCount: _count.applications, upload: saved };
@@ -860,6 +915,21 @@ export class GamesService {
     const [user] = await tx.$queryRaw<Array<{ status: UserStatus }>>`
       SELECT status FROM "User" WHERE id = ${userId} FOR SHARE`;
     if (user?.status !== UserStatus.ACTIVE) throw new UnauthorizedException('Обліковий запис неактивний');
+  }
+
+  /** У журнал ідуть дії адміна з чужою грою. Майстер зі своєю грою діє без запису. */
+  private async logIfForeign(
+    tx: Prisma.TransactionClient,
+    user: UserPublic,
+    game: Pick<Game, 'id' | 'title' | 'masterId'>,
+    action: Omit<AdminActionInput, 'actorId' | 'target'>,
+  ): Promise<void> {
+    if (game.masterId === user.id) return;
+    await this.actions.record(tx, {
+      ...action,
+      actorId: user.id,
+      target: { type: 'GAME', id: game.id, title: game.title },
+    });
   }
 
   private async findAndLockGame(tx: Prisma.TransactionClient, id: string) {

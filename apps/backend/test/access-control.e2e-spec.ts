@@ -81,7 +81,9 @@ describe('Контроль доступу (permission matrix + IDOR/BOLA)', () =
     }> = [
       { name: 'GET /users (список користувачів)', method: 'GET', url: () => '/api/users', allowed: ['admin'] },
       { name: 'PATCH /users/:id/role', method: 'PATCH', url: () => `/api/users/${player.id}/role`, body: () => ({ role: 'PLAYER' }), allowed: ['admin'] },
-      { name: 'GET /games/my/games', method: 'GET', url: () => '/api/games/my/games', allowed: ['gm', 'admin'] },
+      { name: 'GET /games/my/games', method: 'GET', url: () => '/api/games/my/games', allowed: ['player', 'gm', 'editor', 'admin'] },
+      { name: 'PATCH /users/:id/rights', method: 'PATCH', url: () => `/api/users/${player.id}/rights`, body: () => ({ isModerator: true }), allowed: ['admin'] },
+      { name: 'GET /admin/actions (журнал)', method: 'GET', url: () => '/api/admin/actions', allowed: ['admin'] },
       { name: 'POST /games', method: 'POST', url: () => '/api/games', body: () => ({ title: 'Нова гра', description: 'Опис нової гри для тесту' }), allowed: ['gm', 'admin'] },
       { name: 'GET /communities/admin/list', method: 'GET', url: () => '/api/communities/admin/list', allowed: ['admin'] },
       { name: 'GET /content/admin/list', method: 'GET', url: () => '/api/content/admin/list', allowed: ['editor', 'admin'] },

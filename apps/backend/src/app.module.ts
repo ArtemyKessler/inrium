@@ -16,6 +16,7 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { RolesGuard } from './modules/auth/guards/roles.guard';
 import { BookmarksModule } from './modules/bookmarks/bookmarks.module';
 import { CommunitiesModule } from './modules/communities/communities.module';
+import { AdminActionsModule } from './modules/admin-actions/admin-actions.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { ContentModule } from './modules/content/content.module';
 import { GamesModule } from './modules/games/games.module';
@@ -74,6 +75,7 @@ import { PrismaModule } from './prisma/prisma.module';
     SiteAppearanceModule,
     CommunitiesModule,
     AdminModule,
+    AdminActionsModule,
   ],
 
   providers: [

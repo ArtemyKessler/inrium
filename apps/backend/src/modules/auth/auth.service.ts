@@ -12,6 +12,7 @@ import {
 import { SecurityConfigService } from '../../common/security/security-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { USER_SELECT } from './user-select';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
 import type {
@@ -22,21 +23,6 @@ import type {
   UserPublic,
 } from './types/auth-response.type';
 import type { JwtAccessPayload, JwtRefreshPayload } from './types/jwt-payload.type';
-
-// ─── Prisma select that never includes passwordHash ──────────────────────────
-const USER_SELECT = {
-  id: true,
-  email: true,
-  displayName: true,
-  role: true,
-  status: true,
-  avatarUrl: true,
-  bio: true,
-  emailVerified: true,
-  gameEmailsEnabled: true,
-  createdAt: true,
-  updatedAt: true,
-} as const;
 
 // ─── Rate-limit policy (in-memory; див. docs/SECURITY_IMPLEMENTATION.md) ──────
 const MINUTE = 60_000;
@@ -315,7 +301,7 @@ export class AuthService {
     const session = await this.createSession(user.id, meta);
     this.purgeExpiredSessions();
 
-    return { tokens: this.issueTokens(userPublic, session), user: userPublic };
+    return { tokens: this.issueTokens(userPublic, session), user: await this.withGames(userPublic) };
   }
 
   private assertNotLockedOut(acctKey: string, ipFailKey: string): void {
@@ -482,7 +468,12 @@ export class AuthService {
       select: USER_SELECT,
     });
     if (!user) throw new UnauthorizedException('Користувача не знайдено');
-    return user;
+    return this.withGames(user);
+  }
+
+  private async withGames(user: UserPublic): Promise<MeResult> {
+    const game = await this.prisma.game.findFirst({ where: { masterId: user.id }, select: { id: true } });
+    return { ...user, hasGames: !!game };
   }
 
   // ── Email verification ─────────────────────────────────────────────────────

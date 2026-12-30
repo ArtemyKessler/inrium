@@ -8,6 +8,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { UserPublic } from '../auth/types/auth-response.type';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
+import { AdminUpdateRightsDto } from './dto/admin-update-rights.dto';
 import { AdminUpdateRoleDto } from './dto/admin-update-role.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersService } from './users.service';
@@ -64,8 +65,16 @@ export class UsersController {
   @Patch(':id/role')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Admin: update user role' })
-  adminUpdateRole(@Param('id') id: string, @Body() dto: AdminUpdateRoleDto) {
-    return this.usersService.adminUpdateRole(id, dto.role);
+  adminUpdateRole(@Param('id') id: string, @Body() dto: AdminUpdateRoleDto, @CurrentUser() user: UserPublic) {
+    return this.usersService.adminUpdateRole(user, id, dto.role);
+  }
+
+  @Patch(':id/rights')
+  @RefreshesPages()
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Admin: grant or revoke extra rights without changing the role' })
+  adminUpdateRights(@Param('id') id: string, @Body() dto: AdminUpdateRightsDto, @CurrentUser() user: UserPublic) {
+    return this.usersService.adminUpdateRights(user, id, dto);
   }
 
   @Public()

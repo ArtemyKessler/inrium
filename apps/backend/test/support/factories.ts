@@ -9,6 +9,7 @@ export const TEST_PASSWORD = 'TestPass123!';
 const PASSWORD_HASH = bcrypt.hashSync(TEST_PASSWORD, 4); // низька вартість — лише для тестів
 
 const TABLES = [
+  'AdminAction',
   'Notification',
   'EmailDelivery',
   'GameEvent',
