@@ -6,6 +6,7 @@ export const USER_SELECT = {
   role: true,
   status: true,
   isModerator: true,
+  isAuthor: true,
   avatarUrl: true,
   bio: true,
   emailVerified: true,

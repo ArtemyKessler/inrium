@@ -14,6 +14,7 @@ export const DELIVERY_SELECT = {
       title: true,
       status: true,
       reviewStatus: true,
+      removedAt: true,
       startsAt: true,
       masterId: true,
       applications: {
@@ -72,7 +73,15 @@ export function composeGameEmail({ type, recipient, game, notifications }: Deliv
   if (type === GameEventType.GAME_CANCELLED) {
     return { subject: `Гру ${title} скасовано`, body: `Гру ${title} скасовано.`, linkLabel: 'Докладніше', path };
   }
-  if (game.status === GameStatus.CANCELLED) return null;
+  if (type === GameEventType.GAME_REMOVED) {
+    return {
+      subject: `Гру ${title} прибрано з сайту`,
+      body: `Модератор прибрав гру ${title} з сайту. Причину видно у ваших сповіщеннях.`,
+      linkLabel: 'Мої ігри',
+      path,
+    };
+  }
+  if (game.status === GameStatus.CANCELLED || game.removedAt) return null;
 
   if (type === GameEventType.GAME_APPROVED) {
     if (!isPublicGame(game)) return null;

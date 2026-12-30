@@ -7,10 +7,11 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import { AdminActionType, GameEventType, Prisma, UserRole, UserStatus } from '@prisma/client';
+import { AdminActionType, GameEventType, Prisma, ReportTarget, UserRole, UserStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { GamesService } from '../games/games.service';
 import { AdminActionsService } from '../admin-actions/admin-actions.service';
+import { closeReports } from '../moderation/reports.service';
 import { USER_SELECT } from '../auth/user-select';
 import type { UserPublic } from '../auth/types/auth-response.type';
 import type { ChangePasswordDto } from './dto/change-password.dto';
@@ -24,6 +25,12 @@ const DELETE_CONFIRMATION = 'ВИДАЛИТИ';
 const ADMIN_USER_SELECT = { ...USER_SELECT, blockedAt: true, blockReason: true } as const;
 
 type AdminUser = Prisma.UserGetPayload<{ select: typeof ADMIN_USER_SELECT }>;
+
+/** Права поверх ролі та їхні записи в журналі. */
+const RIGHTS = [
+  { right: 'isModerator', granted: AdminActionType.MODERATOR_GRANTED, revoked: AdminActionType.MODERATOR_REVOKED },
+  { right: 'isAuthor', granted: AdminActionType.AUTHOR_GRANTED, revoked: AdminActionType.AUTHOR_REVOKED },
+] as const;
 
 const PUBLIC_PROFILE_SELECT = {
   id: true,
@@ -152,6 +159,11 @@ export class UsersService {
     await tx.notification.deleteMany({ where: { recipientId: userId } });
     await tx.contentItem.updateMany({ where: { authorId: userId }, data: { authorId: null } });
     await tx.gameApplication.updateMany({ where: { userId }, data: { message: null } });
+    await tx.report.updateMany({ where: { reporterId: userId }, data: { comment: null } });
+    await tx.report.updateMany({
+      where: { targetType: ReportTarget.USER, targetId: userId },
+      data: { snapshot: Prisma.DbNull },
+    });
     await tx.gameEvent.updateMany({
       where: { type: GameEventType.APPLICATION_SUBMITTED, application: { userId } },
       data: { note: null },
@@ -167,6 +179,7 @@ export class UsersService {
         bio: null,
         role: UserRole.PLAYER,
         isModerator: false,
+        isAuthor: false,
         status: UserStatus.DELETED,
         emailVerified: false,
         emailVerificationToken: null,
@@ -235,13 +248,17 @@ export class UsersService {
   }
 
   async adminUpdateRights(actor: UserPublic, userId: string, dto: AdminUpdateRightsDto): Promise<AdminUser> {
-    if (dto.isModerator === undefined) throw new BadRequestException('Немає прав для зміни');
+    if (dto.isModerator === undefined && dto.isAuthor === undefined) {
+      throw new BadRequestException('Немає прав для зміни');
+    }
     return this.changeAccount(actor, userId, async (tx, before) => {
       const data: Prisma.UserUpdateInput = {};
-      if (dto.isModerator !== undefined && dto.isModerator !== before.isModerator) {
-        data.isModerator = dto.isModerator;
+      for (const { right, granted, revoked } of RIGHTS) {
+        const value = dto[right];
+        if (value === undefined || value === before[right]) continue;
+        data[right] = value;
         await this.actions.record(tx, {
-          type: dto.isModerator ? AdminActionType.MODERATOR_GRANTED : AdminActionType.MODERATOR_REVOKED,
+          type: value ? granted : revoked,
           actorId: actor.id,
           target: { type: 'USER', id: userId },
         });
@@ -261,6 +278,7 @@ export class UsersService {
         throw new ConflictException('Спочатку заберіть у цієї людини роль адміністратора');
       }
       await this.games.suspendAccount(tx, userId, actor.id);
+      await closeReports(tx, { targetType: ReportTarget.USER, targetId: userId }, actor.id, true);
       await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
       await this.actions.record(tx, {
         type: AdminActionType.USER_BLOCKED,

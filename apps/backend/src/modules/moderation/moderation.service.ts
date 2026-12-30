@@ -1,15 +1,18 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { AdminActionType, GameEventType, GameReviewStatus, GameStatus, type Game, type Prisma } from '@prisma/client';
+import { AdminActionType, GameEventType, GameReviewStatus, GameStatus, ReportTarget, type Game, type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminActionsService } from '../admin-actions/admin-actions.service';
 import type { UserPublic } from '../auth/types/auth-response.type';
 import { GameEventsService } from '../games/game-events.service';
 import { countConducted } from '../games/game-review';
 import { PUBLIC_GAME_STATUSES } from '../games/game-visibility';
+import { GamesService } from '../games/games.service';
+import { closeReports, ReportsService } from './reports.service';
 import type { PageQueryDto } from './dto/page-query.dto';
 
 const QUEUE_WHERE = {
   status: { in: PUBLIC_GAME_STATUSES },
+  removedAt: null,
   OR: [
     { reviewStatus: GameReviewStatus.PENDING },
     { reviewStatus: GameReviewStatus.APPROVED, changedAfterReview: true },
@@ -23,10 +26,16 @@ export class ModerationService {
     private readonly prisma: PrismaService,
     private readonly events: GameEventsService,
     private readonly actions: AdminActionsService,
+    private readonly games: GamesService,
+    private readonly reports: ReportsService,
   ) {}
 
-  async summary() {
-    return { games: await this.prisma.game.count({ where: QUEUE_WHERE }) };
+  async summary(user: UserPublic) {
+    const [games, reports] = await Promise.all([
+      this.prisma.game.count({ where: QUEUE_WHERE }),
+      this.reports.countWaiting(user),
+    ]);
+    return { games, reports };
   }
 
   async gameQueue({ page = 1, limit = 20 }: PageQueryDto) {
@@ -65,7 +74,7 @@ export class ModerationService {
   async approveGame(id: string, user: UserPublic, seenUpdatedAt: string) {
     await this.decide(id, user, async (tx, game) => {
       const isNew = game.reviewStatus === GameReviewStatus.PENDING;
-      if (!PUBLIC_GAME_STATUSES.includes(game.status) || !(isNew || game.changedAfterReview)) {
+      if (game.removedAt || !PUBLIC_GAME_STATUSES.includes(game.status) || !(isNew || game.changedAfterReview)) {
         throw new ConflictException('Ця гра вже не чекає на перевірку.');
       }
       if (game.updatedAt.getTime() !== new Date(seenUpdatedAt).getTime()) {
@@ -87,7 +96,7 @@ export class ModerationService {
   /** Повертає гру майстру в чернетки: нова публікація знову потрапить у чергу. */
   async returnGame(id: string, user: UserPublic, reason: string) {
     await this.decide(id, user, async (tx, game) => {
-      if (!PUBLIC_GAME_STATUSES.includes(game.status) || game.reviewStatus !== GameReviewStatus.PENDING) {
+      if (game.removedAt || !PUBLIC_GAME_STATUSES.includes(game.status) || game.reviewStatus !== GameReviewStatus.PENDING) {
         throw new ConflictException('Ця гра вже не чекає на перевірку.');
       }
       await tx.game.update({
@@ -96,6 +105,15 @@ export class ModerationService {
       });
       await this.events.record(tx, { type: GameEventType.GAME_RETURNED, game, actor: user, note: reason });
       await this.log(tx, AdminActionType.GAME_RETURNED, user, game, reason);
+    });
+  }
+
+  /** Прибирає гру з сайту назавжди. Відкриті скарги на неї цим закриваються. */
+  async removeGame(id: string, user: UserPublic, reason: string) {
+    await this.decide(id, user, async (tx, game) => {
+      await this.games.takeDownLocked(tx, game, user, reason);
+      await closeReports(tx, { targetType: ReportTarget.GAME, targetId: id }, user.id, true);
+      await this.log(tx, AdminActionType.GAME_REMOVED, user, game, reason);
     });
   }
 

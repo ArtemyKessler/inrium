@@ -7,6 +7,7 @@ export interface UserPublic {
   role: UserRole;
   status: UserStatus;
   isModerator: boolean;
+  isAuthor: boolean;
   avatarUrl: string | null;
   bio: string | null;
   emailVerified?: boolean;

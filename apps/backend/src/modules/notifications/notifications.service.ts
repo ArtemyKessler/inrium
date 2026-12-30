@@ -16,6 +16,7 @@ const WITH_REASON: GameEventType[] = [
   GameEventType.PLAYER_REMOVED,
   GameEventType.GAME_CANCELLED,
   GameEventType.GAME_RETURNED,
+  GameEventType.GAME_REMOVED,
 ];
 
 @Injectable()
@@ -54,7 +55,7 @@ export class NotificationsService {
               type: true,
               data: true,
               note: true,
-              game: { select: { id: true, slug: true, status: true, reviewStatus: true, masterId: true } },
+              game: { select: { id: true, slug: true, status: true, reviewStatus: true, removedAt: true, masterId: true } },
               application: { select: { user: { select: { displayName: true } } } },
             },
           },

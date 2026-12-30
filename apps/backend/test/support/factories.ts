@@ -10,6 +10,7 @@ const PASSWORD_HASH = bcrypt.hashSync(TEST_PASSWORD, 4); // низька вар�
 
 const TABLES = [
   'AdminAction',
+  'Report',
   'Notification',
   'EmailDelivery',
   'GameEvent',
@@ -48,6 +49,7 @@ export interface CreateUserOptions {
   status?: UserStatus;
   emailVerified?: boolean;
   isModerator?: boolean;
+  isAuthor?: boolean;
   displayName?: string;
 }
 
@@ -61,6 +63,7 @@ export async function createUser(prisma: PrismaClient, options: CreateUserOption
       status: options.status ?? UserStatus.ACTIVE,
       emailVerified: options.emailVerified ?? true,
       isModerator: options.isModerator ?? false,
+      isAuthor: options.isAuthor ?? false,
     },
   });
 }

@@ -7,4 +7,9 @@ export class AdminUpdateRightsDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   isModerator?: boolean;
+
+  @ApiPropertyOptional({ description: 'Пише статті в блог' })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  isAuthor?: boolean;
 }

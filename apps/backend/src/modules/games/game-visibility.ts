@@ -11,9 +11,14 @@ export const PUBLIC_GAME_STATUSES: GameStatus[] = [
 export const PUBLIC_GAME_WHERE = {
   status: { in: PUBLIC_GAME_STATUSES },
   reviewStatus: GameReviewStatus.APPROVED,
+  removedAt: null,
 } satisfies Prisma.GameWhereInput;
 
 /** Та сама умова для вже прочитаної гри. */
-export function isPublicGame(game: Pick<Game, 'status' | 'reviewStatus'>): boolean {
-  return PUBLIC_GAME_STATUSES.includes(game.status) && game.reviewStatus === GameReviewStatus.APPROVED;
+export function isPublicGame(game: Pick<Game, 'status' | 'reviewStatus' | 'removedAt'>): boolean {
+  return (
+    PUBLIC_GAME_STATUSES.includes(game.status) &&
+    game.reviewStatus === GameReviewStatus.APPROVED &&
+    !game.removedAt
+  );
 }

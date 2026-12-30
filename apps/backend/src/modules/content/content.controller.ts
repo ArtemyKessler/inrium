@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { SkipResponseWrap } from '../../common/decorators/skip-response-wrap.decorator';
+import { AllowRight } from '../auth/decorators/allow-right.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RefreshesPages } from '../../common/page-cache/refreshes-pages';
 import { Public } from '../auth/decorators/public.decorator';
@@ -69,11 +70,32 @@ export class ContentController {
     return this.contentService.findByIdAdmin(id);
   }
 
+  // ── Blog authors ────────────────────────────────────────────────────────────
+
+  @Get('my/articles')
+  @ApiBearerAuth()
+  @Roles(UserRole.ADMIN, UserRole.EDITOR)
+  @AllowRight('isAuthor')
+  @ApiOperation({ summary: 'Author: own articles (any status)' })
+  myArticles(@Query() query: AdminContentQueryDto, @CurrentUser() user: UserPublic) {
+    return this.contentService.myArticles(query, user);
+  }
+
+  @Get('my/articles/:id')
+  @ApiBearerAuth()
+  @Roles(UserRole.ADMIN, UserRole.EDITOR)
+  @AllowRight('isAuthor')
+  @ApiOperation({ summary: 'Author: own article by ID (any status)' })
+  myArticle(@Param('id') id: string, @CurrentUser() user: UserPublic) {
+    return this.contentService.myArticle(id, user);
+  }
+
   // ── CMS mutations ───────────────────────────────────────────────────────────
 
   @Post()
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
+  @AllowRight('isAuthor')
   @ApiOperation({ summary: 'Create content item' })
   @ApiResponse({ status: 201, description: 'Created' })
   @ApiResponse({ status: 409, description: 'Slug already taken' })
@@ -81,25 +103,27 @@ export class ContentController {
     @Body() dto: CreateContentDto,
     @CurrentUser() user: UserPublic,
   ) {
-    return this.contentService.create(dto, user.id);
+    return this.contentService.create(dto, user);
   }
 
   @Patch(':id')
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
+  @AllowRight('isAuthor')
   @ApiOperation({ summary: 'Update content item' })
-  update(@Param('id') id: string, @Body() dto: UpdateContentDto) {
-    return this.contentService.update(id, dto);
+  update(@Param('id') id: string, @Body() dto: UpdateContentDto, @CurrentUser() user: UserPublic) {
+    return this.contentService.update(id, dto, user);
   }
 
   @Delete(':id')
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
+  @AllowRight('isAuthor')
   @HttpCode(HttpStatus.NO_CONTENT)
   @SkipResponseWrap()
   @ApiOperation({ summary: 'Delete content item' })
-  remove(@Param('id') id: string) {
-    return this.contentService.remove(id);
+  remove(@Param('id') id: string, @CurrentUser() user: UserPublic) {
+    return this.contentService.remove(id, user);
   }
 
   // ── Public single (MUST be last — parameterized) ────────────────────────────

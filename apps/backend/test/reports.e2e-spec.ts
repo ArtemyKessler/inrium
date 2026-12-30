@@ -70,6 +70,7 @@ describe('Скарги та видалення ігор модератором',
       expect((await report(player, { reason: 'OTHER', comment: 'Дивний опис' })).status).toBe(201);
       expect((await reportUser(player, master.user.id, { comment: 'x'.repeat(1001) })).status).toBe(400);
       expect((await report(player, { reason: 'NOPE' })).status).toBe(400);
+      ctx.rateLimit.resetAll();
       const draft = await createGame(ctx.prisma, master.user.id, { status: GameStatus.DRAFT });
       expect((await report(player, { targetId: draft.id })).status).toBe(404);
       expect((await reportUser(player, 'nobody')).status).toBe(404);

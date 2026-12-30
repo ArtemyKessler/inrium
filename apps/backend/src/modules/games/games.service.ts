@@ -25,6 +25,7 @@ import { AdminActionsService, type AdminActionInput } from '../admin-actions/adm
 import { GameEventsService } from './game-events.service';
 import { countConducted, GAMES_BEFORE_TRUST } from './game-review';
 import { isPublicGame, PUBLIC_GAME_STATUSES, PUBLIC_GAME_WHERE } from './game-visibility';
+import type { AdminGameQueryDto } from './dto/admin-game-query.dto';
 import type { ApplyGameDto } from './dto/apply-game.dto';
 import type { CreateGameDto } from './dto/create-game.dto';
 import type { GameQueryDto } from './dto/game-query.dto';
@@ -96,7 +97,41 @@ function toPerson({ status, ...person }: Prisma.UserGetPayload<{ select: typeof 
 }
 
 /** Стан перевірки: його бачать лише майстер і адміни. */
-const REVIEW_SELECT = { reviewStatus: true, reviewReason: true } as const;
+const REVIEW_SELECT = { reviewStatus: true, reviewReason: true, removedAt: true, removedReason: true } as const;
+
+const MANAGED_LIST_SELECT = {
+  id: true,
+  slug: true,
+  title: true,
+  description: true,
+  coverImageUrl: true,
+  ...COVER_FOCUS_SELECT,
+  status: true,
+  ...REVIEW_SELECT,
+  maxPlayers: true,
+  startsAt: true,
+  createdAt: true,
+  updatedAt: true,
+  master: { select: { id: true, displayName: true, avatarUrl: true } },
+  gameSystem: { select: { id: true, slug: true, title: true } },
+  applications: { select: { status: true } },
+} satisfies Prisma.GameSelect;
+
+function withApplicationCounts({ applications, ...game }: Prisma.GameGetPayload<{ select: typeof MANAGED_LIST_SELECT }>) {
+  const count = (status: GameApplicationStatus) => applications.filter((a) => a.status === status).length;
+  return {
+    ...game,
+    pendingApplicationCount: count(GameApplicationStatus.PENDING),
+    approvedCount: count(GameApplicationStatus.APPROVED),
+    applicationCount: applications.length,
+  };
+}
+
+/** Скасовану гру та гру, яку прибрав модератор, змінити вже не може ніхто. */
+function assertEditable(game: Pick<Game, 'status' | 'removedAt'>): void {
+  if (game.removedAt) throw new ConflictException('Гру прибрав модератор, змінити її вже не можна.');
+  if (game.status === GameStatus.CANCELLED) throw new ConflictException('Гру скасовано, змінити її вже не можна.');
+}
 
 const RECRUITMENT_STATUSES: GameStatus[] = [GameStatus.OPEN, GameStatus.FULL];
 
@@ -250,6 +285,7 @@ export class GamesService {
         ...COVER_FOCUS_SELECT,
         status: true,
         reviewStatus: true,
+        removedAt: true,
         maxPlayers: true,
         startsAt: true,
         createdAt: true,
@@ -272,7 +308,7 @@ export class GamesService {
     if (!game || !isPublicGame(game)) {
       throw new NotFoundException('Гру не знайдено');
     }
-    const { applications, master, reviewStatus: _reviewStatus, ...rest } = game;
+    const { applications, master, reviewStatus: _reviewStatus, removedAt: _removedAt, ...rest } = game;
     return {
       ...rest,
       master: toPerson(master),
@@ -334,9 +370,7 @@ export class GamesService {
     return this.prisma.$transaction(async (tx) => {
       await this.assertActive(tx, user.id);
       const before = await this.lockGame(tx, id);
-      if (before.status === GameStatus.CANCELLED) {
-        throw new ConflictException('Гру скасовано, змінити її вже не можна.');
-      }
+      assertEditable(before);
       if (dto.status === GameStatus.CANCELLED) throw new BadRequestException(USE_CANCEL_ACTION);
       if (before.status === GameStatus.DRAFT && dto.status && dto.status !== GameStatus.DRAFT && !canPublish(user)) {
         throw new ForbiddenException('Публікувати ігри можуть лише майстри');
@@ -417,6 +451,7 @@ export class GamesService {
     await this.findOwnedOrAdmin(id, user);
     await this.prisma.$transaction(async (tx) => {
       const game = await this.lockGame(tx, id);
+      if (game.removedAt) throw new ConflictException('Гру прибрав модератор, стерти її не можна.');
       if (await tx.gameApplication.count({ where: { gameId: id } })) {
         throw new ConflictException('На гру є заявки, тому видалити її не можна. Її можна скасувати.');
       }
@@ -444,9 +479,10 @@ export class GamesService {
     tx: Prisma.TransactionClient,
     game: Game,
     actor: Pick<UserPublic, 'id'>,
-    { note, cause }: { note?: string; cause?: string },
+    { note, cause, skipMaster }: { note?: string; cause?: string; skipMaster?: boolean },
   ) {
     await this.events.record(tx, {
+      skipMaster,
       type: GameEventType.GAME_CANCELLED,
       game,
       actor,
@@ -476,6 +512,23 @@ export class GamesService {
       });
     }
     await tx.game.update({ where: { id: game.id }, data: { status } });
+  }
+
+  /**
+   * Прибирає гру з сайту назавжди. Причину бачить лише майстер, гравці майбутньої гри дізнаються про скасування.
+   * Гра вже має бути заблокована.
+   */
+  async takeDownLocked(tx: Prisma.TransactionClient, game: Game, actor: UserPublic, reason: string): Promise<void> {
+    if (game.removedAt) throw new ConflictException('Гру вже прибрано.');
+    if (game.status === GameStatus.DRAFT) throw new ConflictException('Ця гра ще не опублікована.');
+    const cause = 'GAME_REMOVED';
+    if (!isOver(game, new Date())) {
+      await this.cancelLocked(tx, game, actor, { note: 'Гру прибрано з сайту.', cause, skipMaster: true });
+    } else if (!CLOSED_STATUSES.includes(game.status)) {
+      await this.closeLocked(tx, game, actor, GameStatus.FINISHED, cause);
+    }
+    await tx.game.update({ where: { id: game.id }, data: { removedAt: new Date(), removedReason: reason } });
+    await this.events.record(tx, { type: GameEventType.GAME_REMOVED, game, actor, note: reason });
   }
 
   async apply(gameId: string, user: UserPublic, dto: ApplyGameDto) {
@@ -616,6 +669,7 @@ export class GamesService {
       const game = await this.lockGame(tx, gameId);
       const current = await tx.gameApplication.findFirst({ where: { id: appId, gameId } });
       if (!current) throw new NotFoundException('Заявку не знайдено');
+      if (game.removedAt) throw new ConflictException('Гру прибрав модератор.');
       if (game.status === GameStatus.CANCELLED) throw new ConflictException('Гру скасовано.');
       if (current.status !== change.from) throw new ConflictException(change.conflict);
 
@@ -706,6 +760,7 @@ export class GamesService {
           title: true,
           status: true,
           reviewStatus: true,
+          removedAt: true,
           startsAt: true,
           applications: { select: { status: true } },
         },
@@ -721,7 +776,7 @@ export class GamesService {
       unfinished,
       cancelledGames: unfinished
         .filter((game) => game.applications.length > 0 && !isOver(game, now))
-        .map(({ applications: all, status: _status, reviewStatus: _reviewStatus, ...game }) => ({
+        .map(({ applications: all, status: _status, reviewStatus: _reviewStatus, removedAt: _removedAt, ...game }) => ({
           ...game,
           approvedCount: all.filter((a) => a.status === GameApplicationStatus.APPROVED).length,
           pendingCount: all.filter((a) => a.status === GameApplicationStatus.PENDING).length,
@@ -816,46 +871,44 @@ export class GamesService {
   }
 
   async listMyGames(user: UserPublic) {
-    const where: Prisma.GameWhereInput =
-      user.role === UserRole.ADMIN ? {} : { masterId: user.id };
-
-    const items = await this.prisma.game.findMany({
-      where,
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        description: true,
-        coverImageUrl: true,
-        ...COVER_FOCUS_SELECT,
-        status: true,
-        ...REVIEW_SELECT,
-        maxPlayers: true,
-        startsAt: true,
-        createdAt: true,
-        updatedAt: true,
-        master: { select: { id: true, displayName: true, avatarUrl: true } },
-        gameSystem: { select: { id: true, slug: true, title: true } },
-      },
-      orderBy: [{ updatedAt: 'desc' }],
+    const games = await this.prisma.game.findMany({
+      where: { masterId: user.id },
+      select: MANAGED_LIST_SELECT,
+      orderBy: { updatedAt: 'desc' },
     });
+    return games.map(withApplicationCounts);
+  }
 
-    const enriched = await Promise.all(
-      items.map(async (g) => {
-        const [pendingApplicationCount, approvedCount, applicationCount] = await Promise.all([
-          this.prisma.gameApplication.count({
-            where: { gameId: g.id, status: GameApplicationStatus.PENDING },
-          }),
-          this.prisma.gameApplication.count({
-            where: { gameId: g.id, status: GameApplicationStatus.APPROVED },
-          }),
-          this.prisma.gameApplication.count({ where: { gameId: g.id } }),
-        ]);
-        return { ...g, pendingApplicationCount, approvedCount, applicationCount };
+  async adminList({ page = 1, limit = 20, search, status }: AdminGameQueryDto) {
+    const term = search?.trim();
+    const where: Prisma.GameWhereInput = {
+      status,
+      ...(term && {
+        OR: [
+          { title: { contains: term, mode: 'insensitive' } },
+          { master: { displayName: { contains: term, mode: 'insensitive' } } },
+        ],
       }),
-    );
-
-    return enriched;
+    };
+    const [games, total] = await Promise.all([
+      this.prisma.game.findMany({
+        where,
+        select: MANAGED_LIST_SELECT,
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.game.count({ where }),
+    ]);
+    return {
+      items: games.map(withApplicationCounts),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      hasNextPage: page * limit < total,
+      hasPrevPage: page > 1,
+    };
   }
 
   async findByIdForManage(id: string, user: UserPublic) {
@@ -907,6 +960,8 @@ export class GamesService {
             slug: true,
             title: true,
             status: true,
+            reviewStatus: true,
+            removedAt: true,
             startsAt: true,
             master: { select: { id: true, displayName: true } },
             events: {
@@ -920,9 +975,13 @@ export class GamesService {
       },
       orderBy: { createdAt: 'desc' },
     });
-    return applications.map(({ game: { events, ...game }, ...application }) => ({
+    return applications.map(({ game: { events, reviewStatus, removedAt, ...game }, ...application }) => ({
       ...application,
-      game: { ...game, cancelReason: events[0]?.note ?? null },
+      game: {
+        ...game,
+        hasPage: isPublicGame({ ...game, reviewStatus, removedAt }),
+        cancelReason: events[0]?.note ?? null,
+      },
     }));
   }
 
@@ -952,15 +1011,11 @@ export class GamesService {
 
   async uploadCover(id: string, file: MultipartFile, user: UserPublic) {
     const game = await this.findOwnedOrAdmin(id, user);
-    if (game.status === GameStatus.CANCELLED) {
-      throw new ConflictException('Гру скасовано, змінити її вже не можна.');
-    }
+    assertEditable(game);
     const saved = await this.uploads.saveImage(file);
     const updated = await this.prisma.$transaction(async (tx) => {
       const before = await this.lockGame(tx, id);
-      if (before.status === GameStatus.CANCELLED) {
-        throw new ConflictException('Гру скасовано, змінити її вже не можна.');
-      }
+      assertEditable(before);
       await this.logIfForeign(tx, user, before, {
         type: AdminActionType.GAME_EDITED,
         before: { coverImageUrl: before.coverImageUrl },

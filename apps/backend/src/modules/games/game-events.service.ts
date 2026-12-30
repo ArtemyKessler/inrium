@@ -16,11 +16,14 @@ interface GameEventInput {
   application?: { id: string; userId: string };
   note?: string | null;
   data?: Prisma.InputJsonObject;
+  /** Майстер отримає про це окреме сповіщення. */
+  skipMaster?: boolean;
 }
 
 const FOR_MASTER: GameEventType[] = [
   GameEventType.GAME_APPROVED,
   GameEventType.GAME_RETURNED,
+  GameEventType.GAME_REMOVED,
   GameEventType.APPLICATION_SUBMITTED,
   GameEventType.APPLICATION_WITHDRAWN,
 ];
@@ -57,6 +60,7 @@ export class GameEventsService {
 
     const recipients = new Set(await this.recipients(tx, input));
     recipients.delete(actor.id);
+    if (input.skipMaster) recipients.delete(game.masterId);
     await this.notifications.notify(tx, { event, gameTitle: game.title, recipientIds: [...recipients] });
   }
 

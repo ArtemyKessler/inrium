@@ -120,6 +120,25 @@ enum AdminActionType {
   PLAYER_REMOVED
 }
 
+enum ReportTarget {
+  GAME
+  USER
+}
+
+enum ReportReason {
+  SPAM
+  ABUSE
+  FRAUD
+  UNSAFE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  ACCEPTED
+  REJECTED
+}
+
 enum AdminActionTarget {
   USER
   GAME
@@ -143,6 +162,8 @@ model User {
   status       UserStatus @default(ACTIVE)
   /// Перевіряє ігри й скарги. Окреме право, а не роль: майстер може бути модератором і далі вести ігри.
   isModerator  Boolean    @default(false)
+  /// Пише статті в блог: лише власні, без перевірки кожної. Редакторам і адмінам це право не потрібне.
+  isAuthor     Boolean    @default(false)
   blockedAt    DateTime?
   /// Її бачить сам користувач при вході.
   blockReason  String?
@@ -171,6 +192,8 @@ model User {
   notifications    Notification[]
   emailDeliveries  EmailDelivery[]
   adminActions     AdminAction[]
+  reportsMade      Report[]      @relation("Reporter")
+  reportsAgainst   Report[]      @relation("ReportOwner")
 
   @@index([role])
   @@index([status])
@@ -379,6 +402,9 @@ model Game {
   reviewReason       String?
   /// Майстер-початківець змінив текст або обкладинку вже схваленої гри.
   changedAfterReview Boolean           @default(false)
+  /// Гру назавжди прибрав із сайту модератор. Рядок лишається заради історії заявок.
+  removedAt     DateTime?
+  removedReason String?
   maxPlayers  Int?
   startsAt    DateTime?
 
@@ -471,6 +497,33 @@ model AdminAction {
   @@index([createdAt])
   @@index([actorId])
   @@index([targetType, targetId])
+}
+
+/// Скарга на гру або профіль. Хто поскаржився, бачать лише модератори й адміни.
+model Report {
+  id         String       @id @default(cuid())
+  targetType ReportTarget
+  /// Без зовнішнього ключа: майстер може стерти гру, а скарга має лишитися.
+  targetId   String
+  /// Майстер гри або власник профілю.
+  ownerId    String
+  owner      User         @relation("ReportOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User         @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     ReportReason
+  comment    String?
+  /// { title, text } на момент скарги: потім автор може все змінити.
+  snapshot   Json?
+  status     ReportStatus @default(OPEN)
+  resolvedAt   DateTime?
+  resolvedById String?
+
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId, status])
+  @@index([reporterId])
+  @@index([ownerId])
 }
 
 /// Сповіщення на сайті. Отримувачі фіксуються в момент події: пізніше склад гри може змінитися.

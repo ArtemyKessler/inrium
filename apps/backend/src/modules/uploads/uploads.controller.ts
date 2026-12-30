@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nes
 import { UserRole } from '@prisma/client';
 import type { FastifyRequest } from 'fastify';
 import { AccountLimit } from '../../common/security/account-limit.guard';
+import { AllowRight } from '../auth/decorators/allow-right.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { readUploadedFile } from './read-upload';
 import { UploadsService } from './uploads.service';
@@ -10,13 +11,14 @@ import { UploadsService } from './uploads.service';
 @ApiTags('uploads')
 @ApiBearerAuth()
 @Roles(UserRole.ADMIN, UserRole.EDITOR)
+@AllowRight('isAuthor')
 @Controller('uploads')
 export class UploadsController {
   constructor(private readonly uploadsService: UploadsService) {}
 
   @Post('image')
   @AccountLimit('upload', 20)
-  @ApiOperation({ summary: 'Upload cover image (ADMIN/EDITOR only)' })
+  @ApiOperation({ summary: 'Upload cover image (ADMIN, EDITOR or blog author)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
