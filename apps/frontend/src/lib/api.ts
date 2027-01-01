@@ -45,7 +45,7 @@ export interface CommunityTag {
 export interface ContentItem {
   id: string;
   slug: string;
-  type: 'NEWS' | 'ARTICLE' | 'GAME_SYSTEM' | 'KIT' | 'HELP_PAGE';
+  type: 'NEWS' | 'ARTICLE' | 'HELP_PAGE';
   status: 'PUBLISHED';
   title: string;
   excerpt: string | null;
@@ -268,7 +268,7 @@ export async function apiResetPassword(token: string, newPassword: string): Prom
   });
 }
 
-export type BookmarkTargetType = 'CONTENT' | 'HELP' | 'SYSTEM' | 'KIT';
+export type BookmarkTargetType = 'CONTENT' | 'HELP' | 'SYSTEM';
 
 export interface BookmarkItem {
   id: string;
@@ -368,7 +368,7 @@ export async function apiUploadGameCover(gameId: string, file: File): Promise<Up
 // ─── CMS (Admin only) ─────────────────────────────────────────────────────────
 
 export type ContentStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type ContentType = 'NEWS' | 'ARTICLE' | 'GAME_SYSTEM' | 'KIT' | 'HELP_PAGE';
+export type ContentType = 'NEWS' | 'ARTICLE' | 'HELP_PAGE';
 
 /** Content item as seen by admins — any status, includes body */
 export interface ContentItemAdmin {
@@ -594,74 +594,6 @@ export async function apiGetHomeBlocks(): Promise<HomePageBlock[]> {
 export async function apiGetHome(): Promise<HomeData> {
   return apiFetch<HomeData>('/home', publicData(['home', 'content', 'systems', 'games', 'communities', 'users']));
 }
-
-export interface HomeBannerData {
-  imageUrl: string | null;
-  coverPositionX: number;
-  coverPositionY: number;
-  coverScale: number;
-  /** Окреме зображення для телефона; null — основне з мобільним кадром. */
-  mobileImageUrl: string | null;
-  mobileCoverPositionX: number;
-  mobileCoverPositionY: number;
-  mobileCoverScale: number;
-  badge: string | null;
-  title: string;
-  description: string | null;
-  primaryButtonText: string | null;
-  primaryButtonUrl: string | null;
-  secondaryButtonText: string | null;
-  secondaryButtonUrl: string | null;
-  layout?: string;
-  textAlign?: string;
-  mobileTextAlign?: string;
-  verticalAlign?: string;
-  textWidth?: number;
-  titleSize?: string;
-  mobileTitleSize?: string;
-  textColor?: string;
-  textGap?: string;
-  contentPadding?: string;
-  desktopHeight?: number;
-  mobileHeight?: number;
-  badgeVisible?: boolean;
-  titleVisible?: boolean;
-  descriptionVisible?: boolean;
-  overlayEnabled?: boolean;
-  overlayOpacity?: number;
-  overlayDirection?: string;
-  overlayColor?: string;
-  backgroundColor?: string;
-  primaryButtonVisible?: boolean;
-  secondaryButtonVisible?: boolean;
-  primaryButtonStyle?: string;
-  secondaryButtonStyle?: string;
-  primaryButtonOrder?: number;
-  secondaryButtonOrder?: number;
-  primaryButtonNewTab?: boolean;
-  secondaryButtonNewTab?: boolean;
-}
-
-export interface HomeBannerAdmin extends HomeBannerData {
-  isActive: boolean;
-  updatedAt: string;
-}
-
-export type SaveHomeBannerPayload = Record<
-  | 'imageUrl' | 'mobileImageUrl' | 'badge' | 'title' | 'description'
-  | 'primaryButtonText' | 'primaryButtonUrl' | 'secondaryButtonText' | 'secondaryButtonUrl',
-  string
-> & Pick<
-  HomeBannerAdmin,
-  | 'isActive' | 'coverPositionX' | 'coverPositionY' | 'coverScale'
-  | 'mobileCoverPositionX' | 'mobileCoverPositionY' | 'mobileCoverScale'
-  | 'layout' | 'textAlign' | 'mobileTextAlign' | 'verticalAlign' | 'textWidth'
-  | 'titleSize' | 'mobileTitleSize' | 'textColor' | 'textGap' | 'contentPadding'
-  | 'desktopHeight' | 'mobileHeight' | 'badgeVisible' | 'titleVisible' | 'descriptionVisible'
-  | 'overlayEnabled' | 'overlayOpacity' | 'overlayDirection' | 'overlayColor' | 'backgroundColor'
-  | 'primaryButtonVisible' | 'secondaryButtonVisible' | 'primaryButtonStyle' | 'secondaryButtonStyle'
-  | 'primaryButtonOrder' | 'secondaryButtonOrder' | 'primaryButtonNewTab' | 'secondaryButtonNewTab'
->;
 
 export interface HomeBannerSlidePublic {
   id: string;

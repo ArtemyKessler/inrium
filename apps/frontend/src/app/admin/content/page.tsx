@@ -18,16 +18,12 @@ import { formatApiError } from '@/lib/formatApiError';
 const TYPE_LABEL: Record<ContentType, string> = {
   NEWS: 'Новини',
   ARTICLE: 'Стаття',
-  GAME_SYSTEM: 'Ігрова система',
-  KIT: 'Набір',
   HELP_PAGE: 'Довідка',
 };
 
 const TYPE_COLOR: Record<ContentType, string> = {
   NEWS: '#f59e0b',
   ARTICLE: '#ec4899',
-  GAME_SYSTEM: '#22d3ee',
-  KIT: '#10b981',
   HELP_PAGE: '#f97316',
 };
 

@@ -123,7 +123,7 @@ Guards: `ProtectedRouteShell` + `useProtectedRouteGuard` (`AUTH` або `GAME_MA
 | Подати заявку + повідомлення | `/games/[slug]` | **Працює частково** (див. вище; повторна подача після cancel/reject є на бекенді) |
 | Скасувати PENDING | лише на картці гри, не в `/my/applications` | **Працює частково** |
 | Переглянути свої заявки | `/profile` прев’ю + `/my/applications` | **Працює частково**: список є, дій (cancel) на списку немає; у шапці **немає** пункту «Мої заявки» |
-| Закладки CMS | кнопка на деталях + список у профілі | **Працює повністю** для CONTENT/HELP/SYSTEM. Старі закладки KIT лишаються в БД як недоступні. |
+| Закладки CMS | кнопка на деталях + список у профілі | **Працює повністю** для CONTENT/HELP/SYSTEM. Закладки KIT видалено 01.01.2027. |
 | Закладки ігор / «хочу зіграти» | — | **Відсутня** (`BookmarkTargetType` без GAME) |
 | Вийти зі складу APPROVED | — | **Відсутня** (лише GM `remove`) |
 | Стати майстром самостійно | — | **Відсутня** (роль ставить ADMIN) |
@@ -150,7 +150,7 @@ Guards: `ProtectedRouteShell` + `useProtectedRouteGuard` (`AUTH` або `GAME_MA
 | Функція | Роль UI | Статус |
 |---------|---------|--------|
 | Дашборд лічильників | ADMIN+EDITOR; `users` лише ADMIN | **Працює частково**: реальні `GET /admin/stats`. Не показані `communities`, `users.blocked`, `content.published`. Залишок коду `soon` ніколи не вмикається. |
-| CRUD контенту (NEWS/ARTICLE/HELP + зайвий тип GAME_SYSTEM у тій самій формі) | ADMIN_OR_EDITOR | **Працює повністю** як CMS `ContentItem`. **Плутанина продукту**: окрема таблиця `GameSystem` і тип `ContentType.GAME_SYSTEM` співіснують. Тип `KIT` приховано в UI. |
+| CRUD контенту (NEWS/ARTICLE/HELP) | ADMIN_OR_EDITOR | **Працює повністю** як CMS `ContentItem`. Ігрові системи живуть лише в таблиці `GameSystem`; типи `GAME_SYSTEM` і `KIT` прибрано 01.01.2027. |
 | CRUD systems | ADMIN_OR_EDITOR | **Працює повністю**. Каталог наборів вилучено. |
 | Home blocks enable/disable | ADMIN_OR_EDITOR | **Працює частково**: немає UI для title/subtitle/position/CUSTOM; тип `CUSTOM` на головній рендериться як `null` (`page.tsx` default). |
 | Користувачі: пошук, ролі, права модератора й автора, блокування | ADMIN | **Працює**: `admin/users`, наслідки блокування показано до підтвердження. Скидання пароля адміном **відсутнє**. |
@@ -166,7 +166,6 @@ Guards: `ProtectedRouteShell` + `useProtectedRouteGuard` (`AUTH` або `GAME_MA
 | `GET /search` не шукає Game/Community | `home.service.ts` | розрив очікування «пошук по сайту» |
 | `users.blocked` у stats | `admin.service.ts` | картки дашборда не показують |
 | `HomePageBlockType.CUSTOM` | Prisma + switch головної | не рендериться |
-| `Game.systemId` → `ContentItem` | Prisma | застаріле поле поруч із `gameSystemId` |
 | `UserStatus.BLOCKED` | JWT/стратегія відхиляє | немає admin endpoint/UI |
 | Bookmark GAME | enum без GAME | кнопки на `/games/[slug]` немає |
 | Фільтр ігор на головній «Всі →» | веде на `/games` | ок |
@@ -272,7 +271,7 @@ Guards: `ProtectedRouteShell` + `useProtectedRouteGuard` (`AUTH` або `GAME_MA
 19. Каталог ігор не експонує фільтри, які вже є в API.
 20. Пошук не покриває головний user-job «знайти стіл».
 21. ~~Немає UI блокування користувача при наявному статусі в моделі.~~ Виправлено.
-22. Дубль «ігрова система»: `ContentType.GAME_SYSTEM` у CMS і сутність `GameSystem`.
+22. ~~Дубль «ігрова система»: `ContentType.GAME_SYSTEM` у CMS і сутність `GameSystem`.~~ Прибрано 01.01.2027.
 
 ### Битих посилань
 
@@ -326,7 +325,7 @@ Guards: `ProtectedRouteShell` + `useProtectedRouteGuard` (`AUTH` або `GAME_MA
 
 Можна міняти вільно: верстка, копірайт (крім legal/auth помилок без узгодження сенсу), порожні стани, порядок блоків головної (дані все одно з `home-blocks`), картки, адаптив, підписи статусів (`labels.ts` / `game-labels.ts`).
 
-Архітектурний борг, який редизайн не «замалює»: два типи «систем», невикористаний `Game.systemId`, CUSTOM-блок, in-memory rate limit (не UI).
+Архітектурний борг, який редизайн не «замалює»: in-memory rate limit (не UI).
 
 ---
 

@@ -9,7 +9,7 @@ import { recruitmentStatusLabel } from '@/lib/game-labels';
 import { markdownToText } from '@/lib/markdown-text';
 
 const TYPE_LABEL: Record<string, string> = {
-  NEWS: 'Новини', ARTICLE: 'Стаття', GAME_SYSTEM: 'Ігрова система', KIT: 'Матеріал', HELP_PAGE: 'Довідка',
+  NEWS: 'Новини', ARTICLE: 'Стаття', HELP_PAGE: 'Довідка',
 };
 
 /** Більше місць — лише числом, щоб позначки не розпирали картку. */

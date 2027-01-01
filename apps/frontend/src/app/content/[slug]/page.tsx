@@ -42,16 +42,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 const TYPE_LABEL: Record<string, string> = {
-  NEWS: 'Новини', ARTICLE: 'Стаття', GAME_SYSTEM: 'Ігрова система',
-  KIT: 'Набір', HELP_PAGE: 'Довідка',
+  NEWS: 'Новини', ARTICLE: 'Стаття',
+  HELP_PAGE: 'Довідка',
 };
 const TYPE_COLOR: Record<string, string> = {
-  NEWS: '#f59e0b', ARTICLE: '#ec4899', GAME_SYSTEM: '#22d3ee',
-  KIT: '#10b981', HELP_PAGE: '#f97316',
+  NEWS: '#f59e0b', ARTICLE: '#ec4899',
+  HELP_PAGE: '#f97316',
 };
 const TYPE_HREF: Record<string, string> = {
-  NEWS: '/news', ARTICLE: '/articles', GAME_SYSTEM: '/systems',
-  KIT: '/articles', HELP_PAGE: '/',
+  NEWS: '/news', ARTICLE: '/articles',
+  HELP_PAGE: '/',
 };
 
 interface Props {

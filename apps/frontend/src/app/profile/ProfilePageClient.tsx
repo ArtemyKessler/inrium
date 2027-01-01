@@ -44,7 +44,6 @@ const TYPE_LABEL: Record<string, string> = {
   CONTENT: 'Матеріал',
   HELP: 'Довідка',
   SYSTEM: 'Система',
-  KIT: 'Набір',
 };
 
 const inputStyle = {

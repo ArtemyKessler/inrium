@@ -13,7 +13,6 @@ import { coverFocusFromEntity, coverFocusToPayload } from '@/lib/cover-focus';
 const TYPE_OPTIONS: { value: ContentType; label: string }[] = [
   { value: 'NEWS', label: 'Новини' },
   { value: 'ARTICLE', label: 'Стаття' },
-  { value: 'GAME_SYSTEM', label: 'Ігрова система' },
   { value: 'HELP_PAGE', label: 'Довідка' },
 ];
 
@@ -177,10 +176,7 @@ export default function ContentForm({ initial, basePath = '/admin/content', arti
             value={type}
             onChange={(e) => setType(e.target.value as ContentType)}
           >
-            {(initial?.type === 'KIT'
-              ? [...TYPE_OPTIONS, { value: 'KIT' as ContentType, label: 'Набір (застаріле)' }]
-              : TYPE_OPTIONS
-            ).map((o) => (
+            {TYPE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>

@@ -112,11 +112,4 @@ describe('секції головної', () => {
     expect(html).toContain('home-banner-fallback');
     expect(html).toContain('home-hero-editorial');
   });
-
-  it('HERO і KITS із БД ігноруються', async () => {
-    api.blocks.mockResolvedValue([block('HERO', 0), block('KITS', 1)]);
-    const html = await page();
-    expect(html).not.toContain('Блок HERO');
-    expect(html).not.toContain('Блок KITS');
-  });
 });

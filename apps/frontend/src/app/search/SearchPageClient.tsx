@@ -19,8 +19,8 @@ const TYPE_COLOR: Record<string, string> = {
 };
 
 const SUBTYPE_LABEL: Record<string, string> = {
-  NEWS: 'Новини', ARTICLE: 'Стаття', GAME_SYSTEM: 'Ігрова система',
-  KIT: 'Набір', HELP_PAGE: 'Довідка',
+  NEWS: 'Новини', ARTICLE: 'Стаття',
+  HELP_PAGE: 'Довідка',
 };
 
 function ResultCard({ result }: { result: SearchResult }) {

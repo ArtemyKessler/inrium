@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { HomeBannerFallback } from '@/components/HomeBanner';
+import HomeBannerFallback from '@/components/HomeBannerFallback';
 import BannerSlider from '@/components/banner/BannerSlider';
 import Icon from '@/components/Icon';
 import { CommunityCard, ContentCard, FeedItem, GameCard, ListItem, SystemCard } from '@/components/home/HomeCards';
