@@ -16,7 +16,7 @@ import {
   apiGetHomeBannerSlides,
   apiGetHomeBlocks,
   resolveMediaUrl,
-  type ContentItem,
+  type ContentCardItem,
   type HomeData,
   type HomePageBlock,
 } from '@/lib/api';
@@ -33,8 +33,10 @@ export const metadata: Metadata = {
   },
 };
 
+type HomeSection = Omit<HomePageBlock, 'createdAt' | 'updatedAt'>;
+
 /** Лише коли API секцій недоступний. Порожня відповідь означає, що адміністратор усе вимкнув. */
-const DEFAULT_HOME_BLOCKS: HomePageBlock[] = [
+const DEFAULT_HOME_BLOCKS: HomeSection[] = [
   { id: 'fb-games', type: 'GAMES', title: 'Ігрові сесії', subtitle: null, position: 0, enabled: true },
   { id: 'fb-featured', type: 'FEATURED_GRID', title: 'Рекомендовано', subtitle: null, position: 1, enabled: true },
   { id: 'fb-news', type: 'LATEST_NEWS', title: 'Останні новини', subtitle: null, position: 2, enabled: true },
@@ -75,7 +77,7 @@ function Section({ title, href, linkLabel, count, primary = false, empty, childr
   );
 }
 
-function Feed({ items }: { items: ContentItem[] }) {
+function Feed({ items }: { items: ContentCardItem[] }) {
   return <div className="home-feed">{items.map((item) => <FeedItem key={item.id} item={item} />)}</div>;
 }
 
@@ -111,7 +113,7 @@ export default async function HomePage() {
       ? { src: coverGameSrc, focus: coverFocusFromEntity(coverGame) }
       : null;
 
-  function renderBlock(block: HomePageBlock) {
+  function renderBlock(block: HomeSection) {
     switch (block.type) {
       case 'GAMES':
         return (

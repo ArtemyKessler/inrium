@@ -20,6 +20,7 @@ import { SystemsService } from './systems.service';
 import { CreateSystemDto } from './dto/create-system.dto';
 import { UpdateSystemDto } from './dto/update-system.dto';
 import { AdminSystemQueryDto, SystemQueryDto } from './dto/system-query.dto';
+import { SystemFullDto, SystemListDto } from './dto/system-response.dto';
 
 @ApiTags('systems')
 @RefreshesPages('systems')
@@ -30,7 +31,7 @@ export class SystemsController {
   @Public()
   @Get()
   @ApiOperation({ summary: 'List published game systems' })
-  list(@Query() query: SystemQueryDto) {
+  list(@Query() query: SystemQueryDto): Promise<SystemListDto> {
     return this.systemsService.list(query);
   }
 
@@ -38,7 +39,7 @@ export class SystemsController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @ApiOperation({ summary: 'Admin: list all systems (any status)' })
-  adminList(@Query() query: AdminSystemQueryDto) {
+  adminList(@Query() query: AdminSystemQueryDto): Promise<SystemListDto> {
     return this.systemsService.adminList(query);
   }
 
@@ -46,7 +47,7 @@ export class SystemsController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @ApiOperation({ summary: 'Admin: get system by ID (any status)' })
-  findByIdAdmin(@Param('id') id: string) {
+  findByIdAdmin(@Param('id') id: string): Promise<SystemFullDto> {
     return this.systemsService.findByIdAdmin(id);
   }
 
@@ -54,7 +55,7 @@ export class SystemsController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @ApiOperation({ summary: 'Create game system' })
-  create(@Body() dto: CreateSystemDto) {
+  create(@Body() dto: CreateSystemDto): Promise<SystemFullDto> {
     return this.systemsService.create(dto);
   }
 
@@ -62,7 +63,7 @@ export class SystemsController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @ApiOperation({ summary: 'Update game system' })
-  update(@Param('id') id: string, @Body() dto: UpdateSystemDto) {
+  update(@Param('id') id: string, @Body() dto: UpdateSystemDto): Promise<SystemFullDto> {
     return this.systemsService.update(id, dto);
   }
 
@@ -72,14 +73,14 @@ export class SystemsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @SkipResponseWrap()
   @ApiOperation({ summary: 'Delete game system' })
-  remove(@Param('id') id: string) {
+  remove(@Param('id') id: string): Promise<void> {
     return this.systemsService.remove(id);
   }
 
   @Public()
   @Get(':slug')
   @ApiOperation({ summary: 'Get published system by slug' })
-  findBySlug(@Param('slug') slug: string) {
+  findBySlug(@Param('slug') slug: string): Promise<SystemFullDto> {
     return this.systemsService.findBySlug(slug);
   }
 }

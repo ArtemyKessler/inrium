@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AuthUser, GameListItem } from '@/lib/api';
+import type { AuthUser, GameCardItem } from '@/lib/api';
 
 const auth = vi.hoisted(() => ({ value: { user: null as unknown, isLoading: false, logout: async () => {} } }));
 const api = vi.hoisted(() => ({ home: vi.fn(), blocks: vi.fn(), banner: vi.fn() }));
@@ -18,8 +18,9 @@ import HomePage from '@/app/page';
 import Header from '@/components/Header';
 import { GameCard } from '@/components/home/HomeCards';
 
-const game: GameListItem = {
-  id: 'g', slug: 'g', title: 'Тестова гра', description: 'Опис', status: 'OPEN', maxPlayers: 4, approvedCount: 1,
+const game: GameCardItem = {
+  id: 'g', slug: 'g', title: 'Тестова гра', description: 'Опис', status: 'OPEN', maxPlayers: 4, approvedCount: 1, approvedPlayers: [],
+  coverImageUrl: null, coverPositionX: 0.5, coverPositionY: 0.5, coverScale: 1,
   startsAt: '2026-10-23T16:59:00.000Z', createdAt: '', updatedAt: '',
   master: { id: 'm', displayName: 'Олена', avatarUrl: null }, gameSystem: { id: 's', slug: 's', title: 'D&D 5e' },
 };

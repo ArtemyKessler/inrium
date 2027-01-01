@@ -7,6 +7,7 @@ import { AllowRight } from '../auth/decorators/allow-right.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { readUploadedFile } from './read-upload';
 import { UploadsService } from './uploads.service';
+import { UploadedImageDto } from './dto/uploaded-image.dto';
 
 @ApiTags('uploads')
 @ApiBearerAuth()
@@ -29,7 +30,7 @@ export class UploadsController {
       },
     },
   })
-  async uploadImage(@Req() req: FastifyRequest) {
+  async uploadImage(@Req() req: FastifyRequest): Promise<UploadedImageDto> {
     return this.uploadsService.saveImage(await readUploadedFile(req));
   }
 }

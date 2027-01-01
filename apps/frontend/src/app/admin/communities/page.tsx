@@ -134,8 +134,10 @@ function Proposals({ onApproved }: { onApproved: () => Promise<void> }) {
             <article key={proposal.id} style={cardStyle}>
               <h3 style={{ fontSize: 17, fontWeight: 700, margin: 0 }}>{proposal.name}</h3>
               <p style={{ margin: '4px 0 12px', fontSize: 13, color: 'var(--text-muted)' }}>
-                Адреса: /communities/{proposal.slug} · Автор:{' '}
-                <Link href={`/users/${proposal.proposedBy.id}`} style={{ color: 'var(--accent-text)' }}>{proposal.proposedBy.displayName}</Link>
+                Адреса: /communities/{proposal.slug}
+                {proposal.proposedBy && (
+                  <> · Автор:{' '}<Link href={`/users/${proposal.proposedBy.id}`} style={{ color: 'var(--accent-text)' }}>{proposal.proposedBy.displayName}</Link></>
+                )}
                 {' '}· {formatKyivDateTime(proposal.updatedAt)}
               </p>
               {cover && <CoverImage src={cover} alt="" focus={coverFocusFromEntity(proposal)} aspectRatio={16 / 9} radius={8} style={{ maxWidth: 360, marginBottom: 12 }} />}

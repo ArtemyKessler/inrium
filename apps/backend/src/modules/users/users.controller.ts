@@ -14,6 +14,15 @@ import { AdminUpdateRightsDto } from './dto/admin-update-rights.dto';
 import { AdminUpdateRoleDto } from './dto/admin-update-role.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersService } from './users.service';
+import { MessageDto } from '../../common/dto/responses.dto';
+import { AccountDto } from '../auth/dto/auth-response.dto';
+import {
+  AdminUserDto,
+  AdminUserListDto,
+  BlockPreviewDto,
+  DeletionPreviewDto,
+  PublicProfileDto,
+} from './dto/user-response.dto';
 
 @ApiTags('users')
 @ApiBearerAuth()
@@ -24,20 +33,20 @@ export class UsersController {
 
   @Patch('me')
   @ApiOperation({ summary: 'Update own profile (displayName, bio, avatarUrl, gameEmailsEnabled)' })
-  updateMe(@CurrentUser() user: UserPublic, @Body() dto: UpdateProfileDto) {
+  updateMe(@CurrentUser() user: UserPublic, @Body() dto: UpdateProfileDto): Promise<AccountDto> {
     return this.usersService.updateProfile(user.id, dto);
   }
 
   @Post('me/change-password')
   @RefreshesPages()
   @ApiOperation({ summary: 'Change password and revoke all refresh sessions' })
-  changePassword(@CurrentUser() user: UserPublic, @Body() dto: ChangePasswordDto) {
+  changePassword(@CurrentUser() user: UserPublic, @Body() dto: ChangePasswordDto): Promise<MessageDto> {
     return this.usersService.changePassword(user.id, dto);
   }
 
   @Get('me/deletion-preview')
   @ApiOperation({ summary: 'What deleting own account will do to games and applications' })
-  deletionPreview(@CurrentUser() user: UserPublic) {
+  deletionPreview(@CurrentUser() user: UserPublic): Promise<DeletionPreviewDto> {
     return this.usersService.accountDeletionPreview(user.id);
   }
 
@@ -45,21 +54,21 @@ export class UsersController {
   // Майбутні ігри майстра скасовуються, а в зіграних змінюється його ім'я.
   @RefreshesPages('users', 'games', 'content', 'communities')
   @ApiOperation({ summary: 'Permanently delete own account (personal data erased, played games kept)' })
-  deleteAccount(@CurrentUser() user: UserPublic, @Body() dto: DeleteAccountDto) {
+  deleteAccount(@CurrentUser() user: UserPublic, @Body() dto: DeleteAccountDto): Promise<MessageDto> {
     return this.usersService.deleteAccount(user.id, dto);
   }
 
   @Get()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Admin: list users' })
-  adminList(@Query() query: AdminUserQueryDto) {
+  adminList(@Query() query: AdminUserQueryDto): Promise<AdminUserListDto> {
     return this.usersService.adminList(query);
   }
 
   @Get(':id/block-preview')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Admin: what blocking the account will do to games and applications' })
-  blockPreview(@Param('id') id: string) {
+  blockPreview(@Param('id') id: string): Promise<BlockPreviewDto> {
     return this.usersService.blockPreview(id);
   }
 
@@ -68,7 +77,7 @@ export class UsersController {
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Admin: block account, cancel its upcoming games' })
-  block(@Param('id') id: string, @Body() dto: RequiredReasonDto, @CurrentUser() user: UserPublic) {
+  block(@Param('id') id: string, @Body() dto: RequiredReasonDto, @CurrentUser() user: UserPublic): Promise<AdminUserDto> {
     return this.usersService.block(user, id, dto.reason);
   }
 
@@ -77,14 +86,14 @@ export class UsersController {
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Admin: let the account sign in again (cancelled games stay cancelled)' })
-  unblock(@Param('id') id: string, @CurrentUser() user: UserPublic) {
+  unblock(@Param('id') id: string, @CurrentUser() user: UserPublic): Promise<AdminUserDto> {
     return this.usersService.unblock(user, id);
   }
 
   @Patch(':id/role')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Admin: update user role' })
-  adminUpdateRole(@Param('id') id: string, @Body() dto: AdminUpdateRoleDto, @CurrentUser() user: UserPublic) {
+  adminUpdateRole(@Param('id') id: string, @Body() dto: AdminUpdateRoleDto, @CurrentUser() user: UserPublic): Promise<AdminUserDto> {
     return this.usersService.adminUpdateRole(user, id, dto.role);
   }
 
@@ -92,14 +101,14 @@ export class UsersController {
   @RefreshesPages()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Admin: grant or revoke extra rights without changing the role' })
-  adminUpdateRights(@Param('id') id: string, @Body() dto: AdminUpdateRightsDto, @CurrentUser() user: UserPublic) {
+  adminUpdateRights(@Param('id') id: string, @Body() dto: AdminUpdateRightsDto, @CurrentUser() user: UserPublic): Promise<AdminUserDto> {
     return this.usersService.adminUpdateRights(user, id, dto);
   }
 
   @Public()
   @Get(':id')
   @ApiOperation({ summary: 'Public user profile (no email)' })
-  getPublicProfile(@Param('id') id: string) {
+  getPublicProfile(@Param('id') id: string): Promise<PublicProfileDto> {
     return this.usersService.getPublicProfile(id);
   }
 }

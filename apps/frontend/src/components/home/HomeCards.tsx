@@ -3,7 +3,7 @@ import { formatKyivDate, formatKyivDateTime } from '@inrium/shared';
 import Avatar from '@/components/Avatar';
 import CoverImage from '@/components/CoverImage';
 import Icon from '@/components/Icon';
-import { resolveMediaUrl, type Community, type ContentItem, type GameListItem, type GameSystem } from '@/lib/api';
+import { resolveMediaUrl, type CommunityCardItem, type ContentCardItem, type GameCardItem, type SystemCardItem } from '@/lib/api';
 import { coverFocusFromEntity } from '@/lib/cover-focus';
 import { recruitmentStatusLabel } from '@/lib/game-labels';
 import { markdownToText } from '@/lib/markdown-text';
@@ -38,7 +38,7 @@ function Seats({ taken, total }: { taken: number; total: number | null }) {
   );
 }
 
-export function GameCard({ game }: { game: GameListItem }) {
+export function GameCard({ game }: { game: GameCardItem }) {
   return (
     <article className="home-card home-card--game">
       <CardMedia url={game.coverImageUrl} entity={game} />
@@ -69,7 +69,7 @@ export function GameCard({ game }: { game: GameListItem }) {
   );
 }
 
-export function ContentCard({ item }: { item: ContentItem }) {
+export function ContentCard({ item }: { item: ContentCardItem }) {
   return (
     <article className="home-card">
       <CardMedia url={item.coverImageUrl} entity={item} />
@@ -87,7 +87,7 @@ export function ContentCard({ item }: { item: ContentItem }) {
   );
 }
 
-export function SystemCard({ system }: { system: GameSystem }) {
+export function SystemCard({ system }: { system: SystemCardItem }) {
   return (
     <article className="home-card">
       <CardMedia url={system.imageUrl} entity={system} />
@@ -111,7 +111,7 @@ const FEED_LABEL: Record<string, string> = {
 };
 
 /** Рядок портальної стрічки: тип, заголовок, дата. Лише поля з API. */
-export function FeedItem({ item }: { item: ContentItem }) {
+export function FeedItem({ item }: { item: ContentCardItem }) {
   const src = resolveMediaUrl(item.coverImageUrl);
   return (
     <Link href={`/content/${item.slug}`} className="home-feed__item">
@@ -130,7 +130,7 @@ export function FeedItem({ item }: { item: ContentItem }) {
   );
 }
 
-export function CommunityCard({ community }: { community: Pick<Community, 'name' | 'slug' | 'description' | 'coverImageUrl' | 'coverPositionX' | 'coverPositionY' | 'coverScale'> }) {
+export function CommunityCard({ community }: { community: CommunityCardItem }) {
   return (
     <article className="home-card">
       <CardMedia url={community.coverImageUrl} entity={community} />
@@ -145,7 +145,7 @@ export function CommunityCard({ community }: { community: Pick<Community, 'name'
 }
 
 /** Рядок списку новин/статей/довідки. */
-export function ListItem({ href, title, note, image }: { href: string; title: string; note?: string | null; image?: ContentItem }) {
+export function ListItem({ href, title, note, image }: { href: string; title: string; note?: string | null; image?: ContentCardItem }) {
   const src = resolveMediaUrl(image?.coverImageUrl);
   return (
     <Link href={href} className="home-list__item">

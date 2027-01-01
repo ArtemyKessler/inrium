@@ -13,12 +13,12 @@ import { SecurityConfigService } from '../../common/security/security-config.ser
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { USER_SELECT } from './user-select';
+import type { MeDto } from './dto/auth-response.dto';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
 import type {
   IssuedTokens,
   LoginResult,
-  MeResult,
   RefreshResult,
   UserPublic,
 } from './types/auth-response.type';
@@ -470,7 +470,7 @@ export class AuthService {
 
   // ── Me ─────────────────────────────────────────────────────────────────────
 
-  async getMe(userId: string): Promise<MeResult> {
+  async getMe(userId: string): Promise<MeDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: USER_SELECT,
@@ -479,7 +479,7 @@ export class AuthService {
     return this.withGames(user);
   }
 
-  private async withGames(user: UserPublic): Promise<MeResult> {
+  private async withGames(user: UserPublic): Promise<MeDto> {
     const game = await this.prisma.game.findFirst({ where: { masterId: user.id }, select: { id: true } });
     return { ...user, hasGames: !!game };
   }

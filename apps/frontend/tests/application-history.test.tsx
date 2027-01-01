@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import ApplicationHistory from '@/components/games/ApplicationHistory';
 import type { ApplicationEvent } from '@/lib/api';
 
-const event = (id: string, type: string, extra: Partial<ApplicationEvent> = {}): ApplicationEvent => ({
+const event = (id: string, type: ApplicationEvent['type'], extra: Partial<ApplicationEvent> = {}): ApplicationEvent => ({
   id, type, actorRole: 'MASTER', note: null, createdAt: '2026-12-01T17:00:00.000Z', ...extra,
 });
 

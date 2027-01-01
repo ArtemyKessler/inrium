@@ -36,6 +36,21 @@ import { CreateCommunityDto } from './dto/create-community.dto';
 import { CommunityQueryDto } from './dto/community-query.dto';
 import { UpdateCommunityDto } from './dto/update-community.dto';
 import { CommunitiesService } from './communities.service';
+import {
+  AdminCommunityDto,
+  CommunityAdminDto,
+  CommunityCoverResponseDto,
+  CommunityDetailDto,
+  CommunityDto,
+  CommunityListDto,
+  CommunityMemberListDto,
+  CommunityProposalStateDto,
+  ManagedCommunityDto,
+  MemberStatusDto,
+  MembershipResponseDto,
+  MyCommunitiesDto,
+  WaitingProposalListDto,
+} from './dto/community-response.dto';
 
 @ApiTags('communities')
 @RefreshesPages('communities')
@@ -50,7 +65,7 @@ export class CommunitiesController {
   @Public()
   @Get()
   @ApiOperation({ summary: 'List published communities' })
-  list(@Query() query: CommunityQueryDto) {
+  list(@Query() query: CommunityQueryDto): Promise<CommunityListDto> {
     return this.communitiesService.list(query);
   }
 
@@ -58,7 +73,7 @@ export class CommunitiesController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Admin: list all communities' })
-  adminList() {
+  adminList(): Promise<AdminCommunityDto[]> {
     return this.communitiesService.adminList();
   }
 
@@ -66,14 +81,14 @@ export class CommunitiesController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Admin: communities proposed by users, oldest first' })
-  proposalQueue(@Query() query: PageQueryDto) {
+  proposalQueue(@Query() query: PageQueryDto): Promise<WaitingProposalListDto> {
     return this.proposals.queue(query);
   }
 
   @Get('my/list')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Communities I belong to or asked to join, and my open proposals' })
-  mine(@CurrentUser() user: UserPublic) {
+  mine(@CurrentUser() user: UserPublic): Promise<MyCommunitiesDto> {
     return this.members.listMine(user);
   }
 
@@ -82,14 +97,14 @@ export class CommunitiesController {
   @RefreshesPages()
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Propose a new community (hidden until the site admin approves it)' })
-  propose(@Body() dto: CommunityProposalDto, @CurrentUser() user: UserPublic) {
+  propose(@Body() dto: CommunityProposalDto, @CurrentUser() user: UserPublic): Promise<CommunityProposalStateDto> {
     return this.proposals.create(dto, user);
   }
 
   @Get('proposals/:id')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'My open proposal' })
-  myProposal(@Param('id') id: string, @CurrentUser() user: UserPublic) {
+  myProposal(@Param('id') id: string, @CurrentUser() user: UserPublic): Promise<CommunityProposalStateDto> {
     return this.proposals.findOwn(id, user);
   }
 
@@ -97,14 +112,14 @@ export class CommunitiesController {
   @RefreshesPages()
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Fix my proposal and send it for review again' })
-  updateProposal(@Param('id') id: string, @Body() dto: CommunityProposalDto, @CurrentUser() user: UserPublic) {
+  updateProposal(@Param('id') id: string, @Body() dto: CommunityProposalDto, @CurrentUser() user: UserPublic): Promise<CommunityProposalStateDto> {
     return this.proposals.update(id, dto, user);
   }
 
   @Public()
   @Get(':slug')
   @ApiOperation({ summary: 'Get community by slug' })
-  findBySlug(@Param('slug') slug: string) {
+  findBySlug(@Param('slug') slug: string): Promise<CommunityDetailDto> {
     return this.communitiesService.findBySlug(slug);
   }
 
@@ -112,7 +127,7 @@ export class CommunitiesController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create community (ADMIN)' })
-  create(@Body() dto: CreateCommunityDto) {
+  create(@Body() dto: CreateCommunityDto): Promise<CommunityDto> {
     return this.communitiesService.create(dto);
   }
 
@@ -121,7 +136,7 @@ export class CommunitiesController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update community (ADMIN)' })
   @RefreshesPages('communities', 'games', 'content')
-  update(@Param('id') id: string, @Body() dto: UpdateCommunityDto) {
+  update(@Param('id') id: string, @Body() dto: UpdateCommunityDto): Promise<CommunityDto> {
     return this.communitiesService.update(id, dto);
   }
 
@@ -132,7 +147,7 @@ export class CommunitiesController {
   @SkipResponseWrap()
   @ApiOperation({ summary: 'Delete community (ADMIN)' })
   @RefreshesPages('communities', 'games', 'content')
-  remove(@Param('id') id: string, @CurrentUser() user: UserPublic) {
+  remove(@Param('id') id: string, @CurrentUser() user: UserPublic): Promise<void> {
     return this.communitiesService.remove(id, user);
   }
 
@@ -141,7 +156,7 @@ export class CommunitiesController {
   @Roles(UserRole.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Admin: publish a proposed community, its author becomes the first community admin' })
-  approveProposal(@Param('id') id: string, @Body() dto: ApproveGameDto, @CurrentUser() user: UserPublic) {
+  approveProposal(@Param('id') id: string, @Body() dto: ApproveGameDto, @CurrentUser() user: UserPublic): Promise<void> {
     return this.proposals.approve(id, dto.updatedAt, user);
   }
 
@@ -151,7 +166,7 @@ export class CommunitiesController {
   @RefreshesPages()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Admin: send a proposed community back to its author with a reason' })
-  returnProposal(@Param('id') id: string, @Body() dto: RequiredReasonDto, @CurrentUser() user: UserPublic) {
+  returnProposal(@Param('id') id: string, @Body() dto: RequiredReasonDto, @CurrentUser() user: UserPublic): Promise<void> {
     return this.proposals.sendBack(id, dto.reason, user);
   }
 
@@ -159,7 +174,7 @@ export class CommunitiesController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Admin: make a user the admin of this community' })
-  grantAdmin(@Param('id') id: string, @Param('userId') userId: string, @CurrentUser() user: UserPublic) {
+  grantAdmin(@Param('id') id: string, @Param('userId') userId: string, @CurrentUser() user: UserPublic): Promise<CommunityAdminDto> {
     return this.members.grantAdmin(id, userId, user);
   }
 
@@ -167,7 +182,7 @@ export class CommunitiesController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Admin: take the community admin right away, the person stays a member' })
-  revokeAdmin(@Param('id') id: string, @Param('userId') userId: string, @CurrentUser() user: UserPublic) {
+  revokeAdmin(@Param('id') id: string, @Param('userId') userId: string, @CurrentUser() user: UserPublic): Promise<CommunityAdminDto> {
     return this.members.revokeAdmin(id, userId, user);
   }
 
@@ -176,7 +191,7 @@ export class CommunitiesController {
   @Get(':id/membership')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'My place in this community' })
-  myMembership(@Param('id') id: string, @CurrentUser() user: UserPublic) {
+  myMembership(@Param('id') id: string, @CurrentUser() user: UserPublic): Promise<MembershipResponseDto> {
     return this.members.myMembership(id, user);
   }
 
@@ -186,7 +201,7 @@ export class CommunitiesController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Ask to join the community' })
-  join(@Param('id') id: string, @Body() dto: ApplyGameDto, @CurrentUser() user: UserPublic) {
+  join(@Param('id') id: string, @Body() dto: ApplyGameDto, @CurrentUser() user: UserPublic): Promise<MembershipResponseDto> {
     return this.members.join(id, user, dto?.message);
   }
 
@@ -194,7 +209,7 @@ export class CommunitiesController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Leave the community or withdraw my request' })
-  leave(@Param('id') id: string, @CurrentUser() user: UserPublic) {
+  leave(@Param('id') id: string, @CurrentUser() user: UserPublic): Promise<MembershipResponseDto> {
     return this.members.leave(id, user);
   }
 
@@ -203,14 +218,14 @@ export class CommunitiesController {
   @Get(':id/manage')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Community admin: community with counters' })
-  findForManage(@Param('id') id: string, @CurrentUser() user: UserPublic) {
+  findForManage(@Param('id') id: string, @CurrentUser() user: UserPublic): Promise<ManagedCommunityDto> {
     return this.communitiesService.findForManage(id, user);
   }
 
   @Get(':id/members')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Community admin: members or waiting requests' })
-  listMembers(@Param('id') id: string, @Query() query: CommunityMembersQueryDto, @CurrentUser() user: UserPublic) {
+  listMembers(@Param('id') id: string, @Query() query: CommunityMembersQueryDto, @CurrentUser() user: UserPublic): Promise<CommunityMemberListDto> {
     return this.members.list(id, user, query);
   }
 
@@ -218,7 +233,7 @@ export class CommunitiesController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Community admin: accept a request' })
-  approveMember(@Param('id') id: string, @Param('userId') userId: string, @CurrentUser() user: UserPublic) {
+  approveMember(@Param('id') id: string, @Param('userId') userId: string, @CurrentUser() user: UserPublic): Promise<MemberStatusDto> {
     return this.members.approve(id, userId, user);
   }
 
@@ -232,7 +247,7 @@ export class CommunitiesController {
     @Param('userId') userId: string,
     @Body() dto: ReasonDto,
     @CurrentUser() user: UserPublic,
-  ) {
+  ): Promise<MemberStatusDto> {
     return this.members.reject(id, userId, user, dto?.reason);
   }
 
@@ -245,14 +260,14 @@ export class CommunitiesController {
     @Param('userId') userId: string,
     @Body() dto: ReasonDto,
     @CurrentUser() user: UserPublic,
-  ) {
+  ): Promise<MemberStatusDto> {
     return this.members.remove(id, userId, user, dto?.reason);
   }
 
   @Patch(':id/page')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Community admin: change the description and cover framing' })
-  updatePage(@Param('id') id: string, @Body() dto: CommunityPageDto, @CurrentUser() user: UserPublic) {
+  updatePage(@Param('id') id: string, @Body() dto: CommunityPageDto, @CurrentUser() user: UserPublic): Promise<CommunityDto> {
     return this.communitiesService.updatePage(id, dto, user);
   }
 
@@ -268,7 +283,7 @@ export class CommunitiesController {
       properties: { file: { type: 'string', format: 'binary' } },
     },
   })
-  async uploadCover(@Param('id') id: string, @Req() req: FastifyRequest, @CurrentUser() user: UserPublic) {
+  async uploadCover(@Param('id') id: string, @Req() req: FastifyRequest, @CurrentUser() user: UserPublic): Promise<CommunityCoverResponseDto> {
     return this.communitiesService.uploadCover(id, await readUploadedFile(req), user);
   }
 
@@ -282,7 +297,7 @@ export class CommunitiesController {
     @Param('gameId') gameId: string,
     @Body() dto: ReasonDto,
     @CurrentUser() user: UserPublic,
-  ) {
+  ): Promise<void> {
     return this.communitiesService.untag(id, 'game', gameId, user, dto?.reason);
   }
 
@@ -296,7 +311,7 @@ export class CommunitiesController {
     @Param('articleId') articleId: string,
     @Body() dto: ReasonDto,
     @CurrentUser() user: UserPublic,
-  ) {
+  ): Promise<void> {
     return this.communitiesService.untag(id, 'article', articleId, user, dto?.reason);
   }
 }

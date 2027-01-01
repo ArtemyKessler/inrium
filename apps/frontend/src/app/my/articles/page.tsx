@@ -6,14 +6,14 @@ import { formatKyivDate } from '@inrium/shared';
 import { buttonStyle, cardStyle, dangerButtonStyle, ErrorNote, ListPlaceholder, Pager, PanelPage } from '@/components/Panel';
 import ReasonDialog from '@/components/games/ReasonDialog';
 import { usePagedList } from '@/hooks/usePagedList';
-import { apiDeleteContent, apiGetMyArticles, type ContentItemAdmin } from '@/lib/api';
+import { apiDeleteContent, apiGetMyArticles, type ContentRowAdmin } from '@/lib/api';
 
 const STATUS_LABEL = { DRAFT: 'Чернетка', PUBLISHED: 'Опубліковано', ARCHIVED: 'Архів' };
 const fetchArticles = ({ page }: { page: number }) => apiGetMyArticles(page);
 
 export default function MyArticlesPage() {
-  const list = usePagedList<ContentItemAdmin, { page: number }>(fetchArticles, { page: 1 });
-  const [deleting, setDeleting] = useState<ContentItemAdmin | null>(null);
+  const list = usePagedList<ContentRowAdmin, { page: number }>(fetchArticles, { page: 1 });
+  const [deleting, setDeleting] = useState<ContentRowAdmin | null>(null);
   return (
     <PanelPage
       title="Мої статті"

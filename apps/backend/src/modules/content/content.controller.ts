@@ -29,6 +29,13 @@ import { AdminContentQueryDto } from './dto/admin-content-query.dto';
 import { ContentQueryDto } from './dto/content-query.dto';
 import { CreateContentDto } from './dto/create-content.dto';
 import { UpdateContentDto } from './dto/update-content.dto';
+import {
+  ContentItemDto,
+  ContentItemFullDto,
+  ContentListDto,
+  ManagedContentDto,
+  ManagedContentListDto,
+} from './dto/content-response.dto';
 
 @ApiTags('content')
 @RefreshesPages('content')
@@ -41,14 +48,14 @@ export class ContentController {
   @Public()
   @Get()
   @ApiOperation({ summary: 'List published content' })
-  list(@Query() query: ContentQueryDto) {
+  list(@Query() query: ContentQueryDto): Promise<ContentListDto> {
     return this.contentService.list(query);
   }
 
   @Public()
   @Get('featured')
   @ApiOperation({ summary: 'Featured published content' })
-  featured() {
+  featured(): Promise<ContentItemDto[]> {
     return this.contentService.featured();
   }
 
@@ -58,7 +65,7 @@ export class ContentController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @ApiOperation({ summary: 'Admin: list all content (any status)' })
-  adminList(@Query() query: AdminContentQueryDto) {
+  adminList(@Query() query: AdminContentQueryDto): Promise<ManagedContentListDto> {
     return this.contentService.adminList(query);
   }
 
@@ -66,7 +73,7 @@ export class ContentController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @ApiOperation({ summary: 'Admin: get content by ID (any status)' })
-  findByIdAdmin(@Param('id') id: string) {
+  findByIdAdmin(@Param('id') id: string): Promise<ManagedContentDto> {
     return this.contentService.findByIdAdmin(id);
   }
 
@@ -77,7 +84,7 @@ export class ContentController {
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @AllowRight('isAuthor')
   @ApiOperation({ summary: 'Author: own articles (any status)' })
-  myArticles(@Query() query: AdminContentQueryDto, @CurrentUser() user: UserPublic) {
+  myArticles(@Query() query: AdminContentQueryDto, @CurrentUser() user: UserPublic): Promise<ManagedContentListDto> {
     return this.contentService.myArticles(query, user);
   }
 
@@ -86,7 +93,7 @@ export class ContentController {
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @AllowRight('isAuthor')
   @ApiOperation({ summary: 'Author: own article by ID (any status)' })
-  myArticle(@Param('id') id: string, @CurrentUser() user: UserPublic) {
+  myArticle(@Param('id') id: string, @CurrentUser() user: UserPublic): Promise<ManagedContentDto> {
     return this.contentService.myArticle(id, user);
   }
 
@@ -97,12 +104,11 @@ export class ContentController {
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @AllowRight('isAuthor')
   @ApiOperation({ summary: 'Create content item' })
-  @ApiResponse({ status: 201, description: 'Created' })
   @ApiResponse({ status: 409, description: 'Slug already taken' })
   create(
     @Body() dto: CreateContentDto,
     @CurrentUser() user: UserPublic,
-  ) {
+  ): Promise<ManagedContentDto> {
     return this.contentService.create(dto, user);
   }
 
@@ -111,7 +117,7 @@ export class ContentController {
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @AllowRight('isAuthor')
   @ApiOperation({ summary: 'Update content item' })
-  update(@Param('id') id: string, @Body() dto: UpdateContentDto, @CurrentUser() user: UserPublic) {
+  update(@Param('id') id: string, @Body() dto: UpdateContentDto, @CurrentUser() user: UserPublic): Promise<ManagedContentDto> {
     return this.contentService.update(id, dto, user);
   }
 
@@ -122,7 +128,7 @@ export class ContentController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @SkipResponseWrap()
   @ApiOperation({ summary: 'Delete content item' })
-  remove(@Param('id') id: string, @CurrentUser() user: UserPublic) {
+  remove(@Param('id') id: string, @CurrentUser() user: UserPublic): Promise<void> {
     return this.contentService.remove(id, user);
   }
 
@@ -131,7 +137,7 @@ export class ContentController {
   @Public()
   @Get(':slug')
   @ApiOperation({ summary: 'Get published content by slug' })
-  findBySlug(@Param('slug') slug: string) {
+  findBySlug(@Param('slug') slug: string): Promise<ContentItemFullDto> {
     return this.contentService.findBySlug(slug);
   }
 }

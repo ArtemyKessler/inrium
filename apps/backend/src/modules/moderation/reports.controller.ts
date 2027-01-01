@@ -5,6 +5,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { UserPublic } from '../auth/types/auth-response.type';
 import { CreateReportDto } from './dto/create-report.dto';
 import { ReportsService } from './reports.service';
+import { CreatedReportDto } from './dto/moderation-response.dto';
 
 @ApiTags('reports')
 @ApiBearerAuth()
@@ -15,7 +16,7 @@ export class ReportsController {
   @Post()
   @AccountLimit('report', 5)
   @ApiOperation({ summary: 'Report a public game or profile' })
-  create(@Body() dto: CreateReportDto, @CurrentUser() user: UserPublic) {
+  create(@Body() dto: CreateReportDto, @CurrentUser() user: UserPublic): Promise<CreatedReportDto> {
     return this.reports.create(user, dto);
   }
 }

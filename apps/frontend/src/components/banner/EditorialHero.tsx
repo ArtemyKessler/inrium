@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import CoverImage from '@/components/CoverImage';
-import { resolveMediaUrl, type ContentItem } from '@/lib/api';
+import { resolveMediaUrl, type ContentCardItem } from '@/lib/api';
 import { coverFocusFromEntity } from '@/lib/cover-focus';
 import type { BannerDocument } from '@/lib/banner-document';
 import { isSafeLinkUrl } from '@/lib/safe-link-url';
@@ -25,7 +25,7 @@ interface EditorialHeroProps {
   document?: BannerDocument;
   title?: string;
   text?: string;
-  rail?: ContentItem[];
+  rail?: ContentCardItem[];
   media?: HeroMedia | null;
 }
 

@@ -11,73 +11,27 @@ import {
   apiUploadFile,
   invalidateCsrfToken,
 } from './http';
+import type { components } from './api-schema';
+import type { BannerDocument } from './banner-document';
 import { publicData, type CacheTag } from './cache-tags';
 
 export { ApiRequestError, apiFetchAuth };
 
+/**
+ * Типи запитів і відповідей генеруються з опису API: `pnpm api:types`. Тут їм лише дають імена.
+ * Щоб змінити тип, змініть клас `*Dto` на сервері; руками `api-schema.ts` не правимо.
+ */
+type Schemas = components['schemas'];
+
 // ─── Content ─────────────────────────────────────────────────────────────────
 
-export interface ContentAuthor {
-  id: string;
-  displayName: string;
-  avatarUrl: string | null;
-}
+type Message = Schemas['MessageDto'];
 
-export interface ContentCategory {
-  id: string;
-  name: string;
-  slug: string;
-}
+export type ContentItem = Schemas['ContentItemDto'];
 
-export interface CoverFocusFields {
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-}
+export type ContentItemFull = Schemas['ContentItemFullDto'];
 
-/** Тег спільноти на грі або статті. */
-export interface CommunityTag {
-  id: string;
-  slug: string;
-  name: string;
-}
-
-export interface ContentItem {
-  id: string;
-  slug: string;
-  type: 'NEWS' | 'ARTICLE' | 'HELP_PAGE';
-  status: 'PUBLISHED';
-  title: string;
-  excerpt: string | null;
-  coverImageUrl: string | null;
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-  isFeatured: boolean;
-  publishedAt: string | null;
-  createdAt: string;
-  author: ContentAuthor | null;
-  category: ContentCategory | null;
-  tags: Array<{ tag: { id: string; name: string; slug: string } }>;
-  community?: CommunityTag | null;
-}
-
-export interface ContentItemFull extends ContentItem {
-  content: string;
-}
-
-export interface PaginatedList {
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPrevPage: boolean;
-}
-
-export interface ContentList extends PaginatedList {
-  items: ContentItem[];
-}
+export type ContentList = Schemas['ContentListDto'];
 
 export interface ContentQuery {
   type?: string;
@@ -112,23 +66,7 @@ export async function fetchContentBySlug(slug: string): Promise<ContentItemFull>
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
-export interface AuthUser {
-  id: string;
-  email: string;
-  displayName: string;
-  role: 'PLAYER' | 'GAME_MASTER' | 'EDITOR' | 'ADMIN';
-  status: 'ACTIVE' | 'BLOCKED' | 'DELETED';
-  /** Перевіряє ігри та скарги; додається до будь-якої ролі. */
-  isModerator?: boolean;
-  /** Пише статті в блог; додається до будь-якої ролі. */
-  isAuthor?: boolean;
-  /** Є власні ігри, навіть якщо роль майстра вже забрали. */
-  hasGames?: boolean;
-  avatarUrl: string | null;
-  bio?: string | null;
-  gameEmailsEnabled?: boolean;
-  createdAt?: string;
-}
+export type AuthUser = Schemas['AccountDto'] & Partial<Schemas['MeDto']>;
 
 /** Код помилки входу, коли email не підтверджено. */
 export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
@@ -142,7 +80,7 @@ export async function apiLogin(
   password: string,
   captchaToken?: string,
 ): Promise<AuthUser> {
-  const res = await apiFetch<{ user: AuthUser }>('/auth/login', {
+  const res = await apiFetch<Schemas['LoginResponseDto']>('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password, ...(captchaToken ? { captchaToken } : {}) }),
   });
@@ -156,8 +94,8 @@ export async function apiRegister(
   password: string,
   displayName: string,
   captchaToken?: string,
-): Promise<{ message: string }> {
-  return apiFetch<{ message: string }>('/auth/register', {
+): Promise<Message> {
+  return apiFetch<Message>('/auth/register', {
     method: 'POST',
     body: JSON.stringify({ email, password, displayName, ...(captchaToken ? { captchaToken } : {}) }),
   });
@@ -165,7 +103,7 @@ export async function apiRegister(
 
 export async function apiLogout(): Promise<void> {
   try {
-    await apiFetch<{ message: string }>('/auth/logout', { method: 'POST' });
+    await apiFetch<Message>('/auth/logout', { method: 'POST' });
   } finally {
     invalidateCsrfToken();
   }
@@ -174,8 +112,8 @@ export async function apiLogout(): Promise<void> {
 export async function apiResendVerification(
   email: string,
   captchaToken?: string,
-): Promise<{ message: string }> {
-  return apiFetch<{ message: string }>('/auth/resend-verification', {
+): Promise<Message> {
+  return apiFetch<Message>('/auth/resend-verification', {
     method: 'POST',
     body: JSON.stringify({ email, ...(captchaToken ? { captchaToken } : {}) }),
   });
@@ -186,11 +124,7 @@ export async function apiGetMe(): Promise<AuthUser> {
   return apiFetchAuth<AuthUser>('/auth/me');
 }
 
-export interface UpdateProfilePayload {
-  displayName?: string;
-  bio?: string;
-  avatarUrl?: string;
-}
+export type UpdateProfilePayload = Schemas['UpdateProfileDto'];
 
 /** Листи про заявки, перенесення й скасування ігор. */
 export async function apiSetGameEmails(enabled: boolean): Promise<AuthUser> {
@@ -210,26 +144,16 @@ export async function apiUpdateProfile(payload: UpdateProfilePayload): Promise<A
 export async function apiChangePassword(
   currentPassword: string,
   newPassword: string,
-): Promise<{ message: string }> {
-  return apiFetchAuth<{ message: string }>('/users/me/change-password', {
+): Promise<Message> {
+  return apiFetchAuth<Message>('/users/me/change-password', {
     method: 'POST',
     body: JSON.stringify({ currentPassword, newPassword }),
   });
 }
 
-export interface DeleteAccountPayload {
-  password: string;
-  confirmation: string;
-}
+export type DeleteAccountPayload = Schemas['DeleteAccountDto'];
 
-export interface AccountDeletionPreview {
-  /** Ігри, які буде скасовано: у них є заявки гравців. */
-  cancelledGames: Array<{ id: string; title: string; startsAt: string | null; approvedCount: number; pendingCount: number }>;
-  /** Ігри без жодної заявки: зникнуть повністю. */
-  deletedGameCount: number;
-  /** Власні активні заявки на чужі ігри, які буде відкликано. */
-  withdrawnApplicationCount: number;
-}
+export type AccountDeletionPreview = Schemas['DeletionPreviewDto'];
 
 export async function apiGetAccountDeletionPreview(): Promise<AccountDeletionPreview> {
   return apiFetchAuth<AccountDeletionPreview>('/users/me/deletion-preview');
@@ -237,15 +161,15 @@ export async function apiGetAccountDeletionPreview(): Promise<AccountDeletionPre
 
 export async function apiDeleteMyAccount(
   payload: DeleteAccountPayload,
-): Promise<{ message: string }> {
-  return apiFetchAuth<{ message: string }>('/users/me/delete-account', {
+): Promise<Message> {
+  return apiFetchAuth<Message>('/users/me/delete-account', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
-export async function apiVerifyEmail(token: string): Promise<{ message: string }> {
-  return apiFetch<{ message: string }>('/auth/verify-email', {
+export async function apiVerifyEmail(token: string): Promise<Message> {
+  return apiFetch<Message>('/auth/verify-email', {
     method: 'POST',
     body: JSON.stringify({ token }),
   });
@@ -254,39 +178,25 @@ export async function apiVerifyEmail(token: string): Promise<{ message: string }
 export async function apiRequestPasswordReset(
   email: string,
   captchaToken?: string,
-): Promise<{ message: string }> {
-  return apiFetch<{ message: string }>('/auth/request-password-reset', {
+): Promise<Message> {
+  return apiFetch<Message>('/auth/request-password-reset', {
     method: 'POST',
     body: JSON.stringify({ email, ...(captchaToken ? { captchaToken } : {}) }),
   });
 }
 
-export async function apiResetPassword(token: string, newPassword: string): Promise<{ message: string }> {
-  return apiFetch<{ message: string }>('/auth/reset-password', {
+export async function apiResetPassword(token: string, newPassword: string): Promise<Message> {
+  return apiFetch<Message>('/auth/reset-password', {
     method: 'POST',
     body: JSON.stringify({ token, newPassword }),
   });
 }
 
-export type BookmarkTargetType = 'CONTENT' | 'HELP' | 'SYSTEM';
+export type BookmarkTargetType = BookmarkItem['targetType'];
 
-export interface BookmarkItem {
-  id: string;
-  targetType: BookmarkTargetType;
-  targetId: string;
-  createdAt: string;
-  title: string | null;
-  slug: string | null;
-  url: string | null;
-  excerpt: string | null;
-  imageUrl: string | null;
-  unavailable: boolean;
-}
+export type BookmarkItem = Schemas['BookmarkDto'];
 
-export interface BookmarkCheckResult {
-  bookmarked: boolean;
-  bookmarkId: string | null;
-}
+export type BookmarkCheckResult = Schemas['BookmarkCheckDto'];
 
 export async function apiGetBookmarks(): Promise<BookmarkItem[]> {
   return apiFetchAuth<BookmarkItem[]>('/bookmarks');
@@ -302,8 +212,8 @@ export async function apiAddBookmark(
   });
 }
 
-export async function apiRemoveBookmark(bookmarkId: string): Promise<{ message: string }> {
-  return apiFetchAuth<{ message: string }>(`/bookmarks/${bookmarkId}`, {
+export async function apiRemoveBookmark(bookmarkId: string): Promise<Message> {
+  return apiFetchAuth<Message>(`/bookmarks/${bookmarkId}`, {
     method: 'DELETE',
   });
 }
@@ -318,12 +228,7 @@ export async function apiCheckBookmark(
 
 // ─── Uploads ──────────────────────────────────────────────────────────────────
 
-export interface UploadImageResult {
-  url: string;
-  filename: string;
-  mimeType: string;
-  size: number;
-}
+export type UploadImageResult = Schemas['UploadedImageDto'];
 
 /** Resolve relative upload paths for img src (same-origin /uploads/...). */
 export function resolveMediaUrl(url: string | null | undefined): string | null {
@@ -367,39 +272,16 @@ export async function apiUploadGameCover(gameId: string, file: File): Promise<Up
 
 // ─── CMS (Admin only) ─────────────────────────────────────────────────────────
 
-export type ContentStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type ContentType = 'NEWS' | 'ARTICLE' | 'HELP_PAGE';
+export type ContentStatus = ContentItem['status'];
+export type ContentType = ContentItem['type'];
 
 /** Content item as seen by admins — any status, includes body */
-export interface ContentItemAdmin {
-  id: string;
-  slug: string;
-  type: ContentType;
-  status: ContentStatus;
-  title: string;
-  excerpt: string | null;
-  content: string;
-  coverImageUrl: string | null;
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-  isFeatured: boolean;
-  publishedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  author: ContentAuthor | null;
-  category: ContentCategory | null;
-  tags: Array<{ tag: { id: string; name: string; slug: string } }>;
-  community?: { id: string; name: string } | null;
-}
+export type ContentItemAdmin = Schemas['ManagedContentDto'];
 
-export interface ContentListAdmin {
-  items: ContentItemAdmin[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
+/** Рядок списку: без тексту матеріалу. */
+export type ContentRowAdmin = Schemas['ManagedContentItemDto'];
+
+export type ContentListAdmin = Schemas['ManagedContentListDto'];
 
 export interface AdminContentQuery {
   type?: ContentType;
@@ -409,24 +291,9 @@ export interface AdminContentQuery {
   search?: string;
 }
 
-export interface CreateContentPayload {
-  title: string;
-  slug?: string;
-  type: ContentType;
-  status?: ContentStatus;
-  excerpt?: string;
-  content: string;
-  coverImageUrl?: string;
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-  isFeatured?: boolean;
-  categoryId?: string;
-  /** Порожній рядок знімає тег. */
-  communityId?: string;
-}
+export type CreateContentPayload = Schemas['CreateContentDto'];
 
-export type UpdateContentPayload = Partial<CreateContentPayload>;
+export type UpdateContentPayload = Schemas['UpdateContentDto'];
 
 export async function apiGetAdminContentList(
   query: AdminContentQuery = {},
@@ -474,47 +341,14 @@ export async function apiGetMyArticle(id: string): Promise<ContentItemAdmin> {
 
 // ─── Game Systems ─────────────────────────────────────────────────────────────
 
-export interface GameSystem {
-  id: string;
-  slug: string;
-  title: string;
-  shortDescription: string | null;
-  complexity: string | null;
-  genre: string | null;
-  tags: string[];
-  imageUrl: string | null;
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-  status: ContentStatus;
-  publishedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export type GameSystem = Schemas['SystemDto'];
 
-export interface GameSystemFull extends GameSystem {
-  description: string;
-}
+export type GameSystemFull = Schemas['SystemFullDto'];
 
-export interface SystemList extends PaginatedList {
-  items: GameSystem[];
-}
+export type SystemList = Schemas['SystemListDto'];
 
-export interface CreateSystemPayload {
-  title: string;
-  slug?: string;
-  description: string;
-  shortDescription?: string;
-  complexity?: string;
-  genre?: string;
-  tags?: string[];
-  imageUrl?: string;
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-  status?: ContentStatus;
-}
-export type UpdateSystemPayload = Partial<CreateSystemPayload>;
+export type CreateSystemPayload = Schemas['CreateSystemDto'];
+export type UpdateSystemPayload = Schemas['UpdateSystemDto'];
 
 export async function apiGetSystems(query: { search?: string; genre?: string; complexity?: string; tag?: string; page?: number; limit?: number } = {}): Promise<SystemList> {
   const qs = buildQuery(query as Record<string, string | number | undefined>);
@@ -548,44 +382,15 @@ export async function apiDeleteSystem(id: string): Promise<void> {
 
 // ─── Home ─────────────────────────────────────────────────────────────────────
 
-export interface HomeStats {
-  news: number;
-  articles: number;
-  systems: number;
-  help: number;
-  games: number;
-  communities: number;
-}
+/** Картки головної містять менше полів, ніж повні списки. */
+export type ContentCardItem = Schemas['HomeContentDto'];
+export type GameCardItem = Schemas['GameCardDto'];
+export type SystemCardItem = Schemas['SystemCardDto'];
+export type CommunityCardItem = Schemas['CommunityCardDto'];
 
-export interface HelpItem {
-  id: string;
-  slug: string;
-  title: string;
-  excerpt: string | null;
-  publishedAt: string | null;
-  createdAt: string;
-  category: ContentCategory | null;
-}
+export type HomeData = Schemas['HomeDto'];
 
-export interface HomeData {
-  featured: ContentItem[];
-  latestNews: ContentItem[];
-  latestArticles: ContentItem[];
-  systems: GameSystem[];
-  helpItems: HelpItem[];
-  games: GameListItem[];
-  communities: Pick<Community, 'id' | 'name' | 'slug' | 'description' | 'coverImageUrl' | 'coverPositionX' | 'coverPositionY' | 'coverScale'>[];
-  stats: HomeStats;
-}
-
-export interface HomePageBlock {
-  id: string;
-  type: string;
-  title: string;
-  subtitle: string | null;
-  position: number;
-  enabled: boolean;
-}
+export type HomePageBlock = Schemas['HomeBlockDto'];
 
 export async function apiGetHomeBlocks(): Promise<HomePageBlock[]> {
   return apiFetch<HomePageBlock[]>('/home-blocks', publicData(['home']));
@@ -595,19 +400,13 @@ export async function apiGetHome(): Promise<HomeData> {
   return apiFetch<HomeData>('/home', publicData(['home', 'content', 'systems', 'games', 'communities', 'users']));
 }
 
-export interface HomeBannerSlidePublic {
-  id: string;
-  sortOrder: number;
-  document: import('@/lib/banner-document').BannerDocument;
-}
+/** В описі API документ банера — довільний об'єкт; його будову задає `banner-document.ts`. */
+export type HomeBannerSlidePublic = Omit<Schemas['BannerSlideDto'], 'document'> & { document: BannerDocument };
 
-export interface HomeBannerSlideAdmin extends HomeBannerSlidePublic {
-  visible: boolean;
-  draftDocument: import('@/lib/banner-document').BannerDocument;
-  publishedDocument: import('@/lib/banner-document').BannerDocument | null;
-  publishedAt: string | null;
-  updatedAt: string;
-}
+export type HomeBannerSlideAdmin = Omit<Schemas['AdminBannerSlideDto'], 'draftDocument' | 'publishedDocument'> & {
+  draftDocument: BannerDocument;
+  publishedDocument: BannerDocument | null;
+};
 
 /** Опубліковані видимі слайди головної. */
 export async function apiGetHomeBannerSlides(): Promise<HomeBannerSlidePublic[]> {
@@ -622,7 +421,7 @@ export async function apiCreateHomeBannerSlide(): Promise<HomeBannerSlideAdmin> 
   return apiFetchAuth<HomeBannerSlideAdmin>('/home-banner/admin', { method: 'POST', body: '{}' });
 }
 
-export async function apiSaveHomeBannerDraft(id: string, document: import('@/lib/banner-document').BannerDocument): Promise<HomeBannerSlideAdmin> {
+export async function apiSaveHomeBannerDraft(id: string, document: BannerDocument): Promise<HomeBannerSlideAdmin> {
   return apiFetchAuth<HomeBannerSlideAdmin>(`/home-banner/admin/${id}/draft`, { method: 'PUT', body: JSON.stringify({ document }) });
 }
 
@@ -634,7 +433,7 @@ export async function apiDuplicateHomeBannerSlide(id: string): Promise<HomeBanne
   return apiFetchAuth<HomeBannerSlideAdmin>(`/home-banner/admin/${id}/duplicate`, { method: 'POST', body: '{}' });
 }
 
-export async function apiPatchHomeBannerSlide(id: string, patch: { visible?: boolean; sortOrder?: number }): Promise<HomeBannerSlideAdmin> {
+export async function apiPatchHomeBannerSlide(id: string, patch: Schemas['UpdateBannerSlideDto']): Promise<HomeBannerSlideAdmin> {
   return apiFetchAuth<HomeBannerSlideAdmin>(`/home-banner/admin/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
 }
 
@@ -642,28 +441,15 @@ export async function apiReorderHomeBannerSlides(ids: string[]): Promise<HomeBan
   return apiFetchAuth<HomeBannerSlideAdmin[]>('/home-banner/admin/reorder', { method: 'PUT', body: JSON.stringify({ ids }) });
 }
 
-export async function apiDeleteHomeBannerSlide(id: string): Promise<{ deleted: boolean }> {
-  return apiFetchAuth<{ deleted: boolean }>(`/home-banner/admin/${id}`, { method: 'DELETE' });
+export async function apiDeleteHomeBannerSlide(id: string): Promise<Schemas['BannerSlideDeletedDto']> {
+  return apiFetchAuth<Schemas['BannerSlideDeletedDto']>(`/home-banner/admin/${id}`, { method: 'DELETE' });
 }
 
 // ─── Search ───────────────────────────────────────────────────────────────────
 
-export interface SearchResult {
-  id: string;
-  type: 'content' | 'help' | 'system';
-  subtype: string | null;
-  title: string;
-  slug: string;
-  excerpt: string | null;
-  url: string;
-  updatedAt: string;
-}
+export type SearchResult = Schemas['SearchResultDto'];
 
-export interface SearchResponse {
-  results: SearchResult[];
-  total: number;
-  query: string;
-}
+export type SearchResponse = Schemas['SearchResponseDto'];
 
 export async function apiSearch(q: string): Promise<SearchResponse> {
   const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
@@ -672,9 +458,7 @@ export async function apiSearch(q: string): Promise<SearchResponse> {
 
 // ─── Help ─────────────────────────────────────────────────────────────────────
 
-export interface HelpList extends PaginatedList {
-  items: ContentItem[];
-}
+export type HelpList = Schemas['ContentListDto'];
 
 export async function apiGetHelp(
   query: { category?: string; tag?: string; search?: string; page?: number; limit?: number } = {},
@@ -689,13 +473,7 @@ export async function apiGetHelpBySlug(slug: string): Promise<ContentItemFull> {
 
 // ─── Sitemap ──────────────────────────────────────────────────────────────────
 
-export interface SitemapData {
-  content: Array<{ slug: string; updatedAt: string }>;
-  help: Array<{ slug: string; updatedAt: string }>;
-  systems: Array<{ slug: string; updatedAt: string }>;
-  games: Array<{ slug: string; updatedAt: string }>;
-  communities: Array<{ slug: string; updatedAt: string }>;
-}
+export type SitemapData = Schemas['SitemapDto'];
 
 export async function apiGetSitemap(): Promise<SitemapData> {
   return apiFetch<SitemapData>('/sitemap', {
@@ -705,46 +483,11 @@ export async function apiGetSitemap(): Promise<SitemapData> {
 
 // ─── Games ────────────────────────────────────────────────────────────────────
 
-export interface GameMaster {
-  id: string;
-  displayName: string;
-  avatarUrl: string | null;
-  /** Акаунт видалено або заблоковано: публічного профілю немає, посилання не показуємо. */
-  noProfile?: boolean;
-}
+export type GameListItem = Schemas['GameListItemDto'];
 
-export interface GameListItem {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  coverImageUrl?: string | null;
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-  status: string;
-  maxPlayers: number | null;
-  startsAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  master: GameMaster;
-  gameSystem: { id: string; slug: string; title: string } | null;
-  community?: CommunityTag | null;
-  approvedCount: number;
-  approvedPlayers?: string[];
-}
+export type GameDetail = Schemas['GameDetailDto'];
 
-export interface GameDetail extends GameListItem {
-  applications: Array<{
-    id: string;
-    status: string;
-    user: GameMaster;
-  }>;
-}
-
-export interface GameList extends PaginatedList {
-  items: GameListItem[];
-}
+export type GameList = Schemas['GameListDto'];
 
 export async function apiGetGames(
   query: { status?: string; gameSystemId?: string; community?: string; when?: 'upcoming' | 'past'; search?: string; page?: number; limit?: number } = {},
@@ -757,101 +500,37 @@ export async function apiGetGameBySlug(slug: string): Promise<GameDetail> {
   return apiFetch<GameDetail>(`/games/${slug}`, publicData(['games', 'users', 'systems']));
 }
 
-export async function apiApplyToGame(gameId: string, message?: string): Promise<GameApplication> {
-  return apiFetchAuth<GameApplication>(`/games/${gameId}/apply`, {
+export async function apiApplyToGame(gameId: string, message?: string): Promise<PlayerApplication> {
+  return apiFetchAuth<PlayerApplication>(`/games/${gameId}/apply`, {
     method: 'POST',
     body: JSON.stringify({ message }),
   });
 }
 
-export type GameStatus = 'DRAFT' | 'OPEN' | 'FULL' | 'IN_PROGRESS' | 'FINISHED' | 'CANCELLED';
-export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'REMOVED' | 'CLOSED';
+export type GameStatus = GameListItem['status'];
+export type ApplicationStatus = GameApplication['status'];
 
-export interface ApplicationEvent {
-  id: string;
-  type: string;
-  actorRole: 'PLAYER' | 'MASTER' | 'ADMIN' | 'SYSTEM';
-  note: string | null;
-  createdAt: string;
-}
+export type ApplicationEvent = Schemas['ApplicationEventDto'];
 
-export interface GameApplication {
-  id: string;
-  status: ApplicationStatus;
-  message: string | null;
-  createdAt: string;
-  updatedAt?: string;
-  events?: ApplicationEvent[];
-  user?: GameMaster;
-  game?: {
-    status: GameStatus;
-    approvedCount: number;
-    maxPlayers: number | null;
-  };
-}
+/** Заявка в списку майстра. */
+export type GameApplication = Schemas['GameApplicationDto'];
 
-/** Стан перевірки модератором; видно лише майстру та адмінам. */
-export interface GameReviewState {
-  reviewStatus: 'PENDING' | 'APPROVED' | 'RETURNED' | null;
-  reviewReason: string | null;
-  removedAt: string | null;
-  removedReason: string | null;
-}
+/** Власна заявка на сторінці гри. */
+export type PlayerApplication = Schemas['ApplicationDto'];
 
-export interface MyGameItem extends GameListItem, GameReviewState {
-  applicationCount: number;
-  pendingApplicationCount: number;
-}
+export type MyGameItem = Schemas['MyGameDto'];
 
-export interface MyGameApplication {
-  id: string;
-  status: ApplicationStatus;
-  message: string | null;
-  createdAt: string;
-  updatedAt: string;
-  events: ApplicationEvent[];
-  game: {
-    id: string;
-    slug: string;
-    title: string;
-    status: GameStatus;
-    startsAt: string | null;
-    master: { id: string; displayName: string };
-    /** Причина скасування, якщо майстер її вказав. */
-    cancelReason: string | null;
-    /** false, якщо публічної сторінки гри немає. */
-    hasPage: boolean;
-  };
-}
+export type MyGameApplication = Schemas['MyApplicationDto'];
 
-export interface CreateGamePayload {
-  title: string;
-  slug?: string;
-  description: string;
-  status?: GameStatus;
-  maxPlayers?: number;
-  startsAt?: string | null;
-  gameSystemId?: string;
-  /** Порожній рядок знімає тег. */
-  communityId?: string;
-  coverImageUrl?: string;
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-}
+export type CreateGamePayload = Schemas['CreateGameDto'];
 
-export type UpdateGamePayload = Partial<CreateGamePayload>;
+export type UpdateGamePayload = Schemas['UpdateGameDto'];
 
 export async function apiGetMyGames(): Promise<MyGameItem[]> {
   return apiFetchAuth<MyGameItem[]>('/games/my/games');
 }
 
-export interface Publishing {
-  /** Нові ігри спершу перевіряє модератор. */
-  needsReview: boolean;
-  conducted: number;
-  required: number;
-}
+export type Publishing = Schemas['PublishingDto'];
 
 export async function apiGetPublishing(): Promise<Publishing> {
   return apiFetchAuth<Publishing>('/games/my/publishing');
@@ -861,10 +540,7 @@ export async function apiGetMyApplications(): Promise<MyGameApplication[]> {
   return apiFetchAuth<MyGameApplication[]>('/games/my/applications');
 }
 
-export interface ManagedGame extends Omit<GameListItem, 'community'>, GameReviewState {
-  community: { id: string; name: string } | null;
-  applicationCount: number;
-}
+export type ManagedGame = Schemas['ManagedGameDto'];
 
 export async function apiGetGameById(id: string): Promise<ManagedGame> {
   return apiFetchAuth<ManagedGame>(`/games/by-id/${id}`);
@@ -874,16 +550,16 @@ export async function apiGetGameApplications(gameId: string): Promise<GameApplic
   return apiFetchAuth<GameApplication[]>(`/games/by-id/${gameId}/applications`);
 }
 
-export async function apiGetMyGameApplication(gameId: string): Promise<{ application: GameApplication | null }> {
-  return apiFetchAuth<{ application: GameApplication | null }>(`/games/by-id/${gameId}/my-application`);
+export async function apiGetMyGameApplication(gameId: string): Promise<Schemas['MyGameApplicationResponseDto']> {
+  return apiFetchAuth<Schemas['MyGameApplicationResponseDto']>(`/games/by-id/${gameId}/my-application`);
 }
 
-export async function apiCreateGame(payload: CreateGamePayload): Promise<GameListItem> {
-  return apiFetchAuth<GameListItem>('/games', { method: 'POST', body: JSON.stringify(payload) });
+export async function apiCreateGame(payload: CreateGamePayload): Promise<Schemas['CreatedGameDto']> {
+  return apiFetchAuth<Schemas['CreatedGameDto']>('/games', { method: 'POST', body: JSON.stringify(payload) });
 }
 
-export async function apiUpdateGame(id: string, payload: UpdateGamePayload): Promise<GameListItem> {
-  return apiFetchAuth<GameListItem>(`/games/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+export async function apiUpdateGame(id: string, payload: UpdateGamePayload): Promise<Schemas['OwnGameDto']> {
+  return apiFetchAuth<Schemas['OwnGameDto']>(`/games/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
 }
 
 export async function apiDeleteGame(id: string): Promise<void> {
@@ -894,20 +570,20 @@ export async function apiCancelGame(id: string, reason?: string): Promise<void> 
   await apiFetchAuth(`/games/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) });
 }
 
-export async function apiCancelGameApplication(gameId: string, appId: string): Promise<GameApplication> {
-  return apiFetchAuth<GameApplication>(`/games/${gameId}/applications/${appId}/cancel`, { method: 'PATCH' });
+export async function apiCancelGameApplication(gameId: string, appId: string): Promise<Schemas['DecidedApplicationDto']> {
+  return apiFetchAuth<Schemas['DecidedApplicationDto']>(`/games/${gameId}/applications/${appId}/cancel`, { method: 'PATCH' });
 }
 
-export async function apiApproveGameApplication(gameId: string, appId: string): Promise<GameApplication> {
-  return apiFetchAuth<GameApplication>(`/games/${gameId}/applications/${appId}/approve`, { method: 'PATCH' });
+export async function apiApproveGameApplication(gameId: string, appId: string): Promise<Schemas['DecidedApplicationDto']> {
+  return apiFetchAuth<Schemas['DecidedApplicationDto']>(`/games/${gameId}/applications/${appId}/approve`, { method: 'PATCH' });
 }
 
-export async function apiRejectGameApplication(gameId: string, appId: string, reason?: string): Promise<GameApplication> {
-  return apiFetchAuth<GameApplication>(`/games/${gameId}/applications/${appId}/reject`, { method: 'PATCH', body: JSON.stringify({ reason }) });
+export async function apiRejectGameApplication(gameId: string, appId: string, reason?: string): Promise<Schemas['DecidedApplicationDto']> {
+  return apiFetchAuth<Schemas['DecidedApplicationDto']>(`/games/${gameId}/applications/${appId}/reject`, { method: 'PATCH', body: JSON.stringify({ reason }) });
 }
 
-export async function apiRemoveGameApplication(gameId: string, appId: string, reason?: string): Promise<GameApplication> {
-  return apiFetchAuth<GameApplication>(`/games/${gameId}/applications/${appId}/remove`, { method: 'PATCH', body: JSON.stringify({ reason }) });
+export async function apiRemoveGameApplication(gameId: string, appId: string, reason?: string): Promise<Schemas['DecidedApplicationDto']> {
+  return apiFetchAuth<Schemas['DecidedApplicationDto']>(`/games/${gameId}/applications/${appId}/remove`, { method: 'PATCH', body: JSON.stringify({ reason }) });
 }
 
 /** Alias for public game detail by slug */
@@ -915,14 +591,7 @@ export const apiGetGame = apiGetGameBySlug;
 
 // ─── Public users ─────────────────────────────────────────────────────────────
 
-export interface PublicUserProfile {
-  id: string;
-  displayName: string;
-  role: string;
-  avatarUrl: string | null;
-  bio: string | null;
-  createdAt: string;
-}
+export type PublicUserProfile = Schemas['PublicProfileDto'];
 
 export async function apiGetPublicUser(id: string): Promise<PublicUserProfile> {
   return apiFetch<PublicUserProfile>(`/users/${id}`, publicData(['users']));
@@ -930,32 +599,11 @@ export async function apiGetPublicUser(id: string): Promise<PublicUserProfile> {
 
 // ─── Communities ──────────────────────────────────────────────────────────────
 
-export interface Community {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  coverImageUrl: string | null;
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-  isPublished: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+export type Community = Schemas['CommunityDto'];
 
-export interface PublicCommunity extends Community {
-  memberCount: number;
-}
+export type CommunityDetail = Schemas['CommunityDetailDto'];
 
-export interface CommunityDetail extends PublicCommunity {
-  /** false, якщо в спільноти немає адміна, який прийме заявку. */
-  acceptsRequests: boolean;
-}
-
-export interface CommunityList extends PaginatedList {
-  items: PublicCommunity[];
-}
+export type CommunityList = Schemas['CommunityListDto'];
 
 export async function apiGetCommunities(
   query: { search?: string; page?: number; limit?: number } = {},
@@ -970,25 +618,13 @@ export async function apiGetCommunityBySlug(slug: string): Promise<CommunityDeta
 
 // ─── Community members ────────────────────────────────────────────────────────
 
-export type CommunityMemberStatus = 'PENDING' | 'MEMBER' | 'REJECTED' | 'WITHDRAWN' | 'LEFT' | 'REMOVED';
+export type CommunityMembership = Schemas['MembershipDto'];
 
-export interface CommunityMembership {
-  status: CommunityMemberStatus;
-  isAdmin: boolean;
-}
+export type MyCommunity = Schemas['MyCommunityDto'];
 
-export interface MyCommunity extends CommunityMembership {
-  community: CommunityTag & { isPublished: boolean };
-  /** Скільки заявок чекає; завжди 0, якщо людина не адмін спільноти. */
-  pendingCount: number;
-}
+export type MyCommunities = Schemas['MyCommunitiesDto'];
 
-export interface MyCommunities {
-  memberships: MyCommunity[];
-  proposals: Array<{ id: string; name: string; reviewStatus: 'PENDING' | 'RETURNED'; reviewReason: string | null }>;
-}
-
-type MembershipResult = { membership: CommunityMembership | null };
+type MembershipResult = Schemas['MembershipResponseDto'];
 
 const post = <T>(path: string, body: object = {}) =>
   apiFetchAuth<T>(path, { method: 'POST', body: JSON.stringify(body) });
@@ -1000,15 +636,9 @@ export const apiJoinCommunity = (id: string, message?: string) =>
 /** Відкликає заявку або виводить зі спільноти. */
 export const apiLeaveCommunity = (id: string) => post<MembershipResult>(`/communities/${id}/leave`);
 
-export interface ManagedCommunity extends PublicCommunity {
-  pendingCount: number;
-}
+export type ManagedCommunity = Schemas['ManagedCommunityDto'];
 
-export interface CommunityMemberRow extends CommunityMembership {
-  message: string | null;
-  updatedAt: string;
-  user: { id: string; displayName: string; avatarUrl: string | null };
-}
+export type CommunityMemberRow = Schemas['CommunityMemberDto'];
 
 export const apiGetManagedCommunity = (id: string) => apiFetchAuth<ManagedCommunity>(`/communities/${id}/manage`);
 
@@ -1028,14 +658,7 @@ export async function apiDecideMember(
   await post(`/communities/${id}/members/${userId}/${action}`, action === 'approve' ? {} : { reason });
 }
 
-export interface CommunityPagePayload {
-  description: string;
-  /** Лише порожній рядок: прибрати обкладинку. */
-  coverImageUrl?: '';
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-}
+export type CommunityPagePayload = Schemas['CommunityPageDto'];
 
 export async function apiUpdateCommunityPage(id: string, payload: CommunityPagePayload): Promise<void> {
   await apiFetchAuth(`/communities/${id}/page`, { method: 'PATCH', body: JSON.stringify(payload) });
@@ -1057,12 +680,9 @@ export async function apiUntagCommunity(id: string, kind: 'games' | 'articles', 
 
 // ─── Community proposals ──────────────────────────────────────────────────────
 
-export interface CommunityProposal extends Omit<Community, 'isPublished' | 'createdAt'> {
-  reviewStatus: 'PENDING' | 'RETURNED';
-  reviewReason: string | null;
-}
+export type CommunityProposal = Schemas['CommunityProposalStateDto'];
 
-export type CommunityProposalPayload = CommunityPagePayload & { name: string };
+export type CommunityProposalPayload = Schemas['CommunityProposalDto'];
 
 export const apiProposeCommunity = (payload: CommunityProposalPayload) =>
   post<CommunityProposal>('/communities/proposals', payload);
@@ -1072,26 +692,9 @@ export const apiUpdateProposal = (id: string, payload: CommunityProposalPayload)
 
 // ─── Admin users ──────────────────────────────────────────────────────────────
 
-export interface AdminUser {
-  id: string;
-  email: string;
-  displayName: string;
-  role: AuthUser['role'];
-  status: AuthUser['status'];
-  avatarUrl: string | null;
-  bio: string | null;
-  emailVerified: boolean;
-  isModerator: boolean;
-  isAuthor: boolean;
-  blockedAt: string | null;
-  blockReason: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export type AdminUser = Schemas['AdminUserDto'];
 
-export interface AdminUserList extends PaginatedList {
-  items: AdminUser[];
-}
+export type AdminUserList = Schemas['AdminUserListDto'];
 
 export async function apiGetAdminUsers(
   query: { page?: number; limit?: number; search?: string; status?: string } = {},
@@ -1109,17 +712,12 @@ export async function apiAdminUpdateUserRole(userId: string, role: AuthUser['rol
 
 export async function apiAdminUpdateUserRights(
   userId: string,
-  rights: { isModerator?: boolean; isAuthor?: boolean },
+  rights: Schemas['AdminUpdateRightsDto'],
 ): Promise<AdminUser> {
   return apiFetchAuth<AdminUser>(`/users/${userId}/rights`, { method: 'PATCH', body: JSON.stringify(rights) });
 }
 
-export interface BlockPreview {
-  cancelledGames: AccountDeletionPreview['cancelledGames'];
-  /** Майбутні ігри без заявок: повернуться в чернетки. */
-  draftedGameCount: number;
-  withdrawnApplicationCount: number;
-}
+export type BlockPreview = Schemas['BlockPreviewDto'];
 
 export async function apiGetBlockPreview(userId: string): Promise<BlockPreview> {
   return apiFetchAuth<BlockPreview>(`/users/${userId}/block-preview`);
@@ -1135,45 +733,9 @@ export async function apiUnblockUser(userId: string): Promise<AdminUser> {
 
 // ─── Admin action log ─────────────────────────────────────────────────────────
 
-export type AdminActionType =
-  | 'ROLE_CHANGED'
-  | 'MODERATOR_GRANTED'
-  | 'MODERATOR_REVOKED'
-  | 'AUTHOR_GRANTED'
-  | 'AUTHOR_REVOKED'
-  | 'USER_BLOCKED'
-  | 'USER_UNBLOCKED'
-  | 'GAME_APPROVED'
-  | 'GAME_RETURNED'
-  | 'GAME_REMOVED'
-  | 'REPORT_ACCEPTED'
-  | 'REPORT_REJECTED'
-  | 'GAME_EDITED'
-  | 'GAME_CANCELLED'
-  | 'GAME_DELETED'
-  | 'APPLICATION_APPROVED'
-  | 'APPLICATION_REJECTED'
-  | 'APPLICATION_CANCELLED'
-  | 'PLAYER_REMOVED'
-  | 'COMMUNITY_ADMIN_GRANTED'
-  | 'COMMUNITY_ADMIN_REVOKED'
-  | 'COMMUNITY_APPROVED'
-  | 'COMMUNITY_RETURNED'
-  | 'COMMUNITY_DELETED';
+export type AdminActionType = AdminAction['type'];
 
-type ActionData = Record<string, string | number | null> | null;
-
-export interface AdminAction {
-  id: string;
-  type: AdminActionType;
-  /** null — серверна команда. */
-  actor: { id: string; displayName: string; email: string } | null;
-  target: { type: 'USER' | 'GAME' | 'COMMUNITY'; id: string; name: string | null };
-  reason: string | null;
-  before: ActionData;
-  after: ActionData;
-  createdAt: string;
-}
+export type AdminAction = Schemas['AdminActionDto'];
 
 export interface Paged<T> {
   items: T[];
@@ -1196,25 +758,10 @@ export async function apiGetAdminGames(
 
 // ─── Moderation ───────────────────────────────────────────────────────────────
 
-export interface ReviewGame {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  coverImageUrl: string | null;
-  status: GameStatus;
-  reviewStatus: 'PENDING' | 'APPROVED';
-  changedAfterReview: boolean;
-  maxPlayers: number | null;
-  startsAt: string | null;
-  updatedAt: string;
-  master: GameMaster;
-  gameSystem: { id: string; slug: string; title: string } | null;
-  conductedGames: number;
-}
+export type ReviewGame = Schemas['ReviewGameDto'];
 
-export async function apiGetModerationSummary(): Promise<{ games: number; reports: number; communities: number }> {
-  return apiFetchAuth<{ games: number; reports: number; communities: number }>('/moderation/summary');
+export async function apiGetModerationSummary(): Promise<Schemas['ModerationSummaryDto']> {
+  return apiFetchAuth<Schemas['ModerationSummaryDto']>('/moderation/summary');
 }
 
 export async function apiGetReviewQueue(page = 1): Promise<Paged<ReviewGame>> {
@@ -1234,33 +781,14 @@ export async function apiRemoveGame(id: string, reason: string): Promise<void> {
   await apiFetchAuth(`/moderation/games/${id}/remove`, { method: 'POST', body: JSON.stringify({ reason }) });
 }
 
-export type ReportTarget = 'GAME' | 'USER';
-export type ReportReason = 'SPAM' | 'ABUSE' | 'FRAUD' | 'UNSAFE' | 'OTHER';
+export type ReportTarget = ReportGroup['targetType'];
+export type ReportReason = Schemas['CreateReportDto']['reason'];
 
-export async function apiCreateReport(payload: {
-  targetType: ReportTarget;
-  targetId: string;
-  reason: ReportReason;
-  comment?: string;
-}): Promise<void> {
+export async function apiCreateReport(payload: Schemas['CreateReportDto']): Promise<void> {
   await apiFetchAuth('/reports', { method: 'POST', body: JSON.stringify(payload) });
 }
 
-export interface ReportGroup {
-  targetType: ReportTarget;
-  targetId: string;
-  owner: { id: string; displayName: string; status: AuthUser['status'] } | null;
-  /** Який вигляд об'єкт має зараз; null, якщо його вже стерли. */
-  current: { title: string; text: string; isPublic: boolean; url: string } | null;
-  reports: Array<{
-    id: string;
-    reason: ReportReason;
-    comment: string | null;
-    snapshot: { title: string; text: string } | null;
-    createdAt: string;
-    reporter: { id: string; displayName: string };
-  }>;
-}
+export type ReportGroup = Schemas['ReportGroupDto'];
 
 export async function apiGetReports(page = 1): Promise<Paged<ReportGroup>> {
   return apiFetchAuth<Paged<ReportGroup>>(`/moderation/reports?page=${page}`);
@@ -1275,15 +803,7 @@ export async function apiResolveReports(targetType: ReportTarget, targetId: stri
 
 // ─── Admin dashboard stats ────────────────────────────────────────────────────
 
-export interface AdminStats {
-  content: { total: number; published: number; drafts: number; news: number; articles: number };
-  systems: number;
-  communities: number;
-  games: number;
-  /** null для редактора: кількість акаунтів бачить лише ADMIN. */
-  users: { total: number; blocked: number } | null;
-  generatedAt: string;
-}
+export type AdminStats = Schemas['AdminStatsDto'];
 
 export async function apiGetAdminStats(): Promise<AdminStats> {
   return apiFetchAuth<AdminStats>('/admin/stats');
@@ -1291,16 +811,13 @@ export async function apiGetAdminStats(): Promise<AdminStats> {
 
 // ─── Admin communities ────────────────────────────────────────────────────────
 
-export interface AdminCommunity extends PublicCommunity {
-  adminCount: number;
-  pendingCount: number;
-}
+export type AdminCommunity = Schemas['AdminCommunityDto'];
 
 export async function apiGetAdminCommunities(): Promise<AdminCommunity[]> {
   return apiFetchAuth<AdminCommunity[]>('/communities/admin/list');
 }
 
-export type WaitingProposal = CommunityProposal & { proposedBy: { id: string; displayName: string } };
+export type WaitingProposal = Schemas['WaitingProposalDto'];
 
 export const apiGetProposalQueue = ({ page }: { page: number }) =>
   apiFetchAuth<Paged<WaitingProposal>>(`/communities/admin/proposals?page=${page}`);
@@ -1318,16 +835,7 @@ export async function apiSetCommunityAdmin(id: string, userId: string, isAdmin: 
   await apiFetchAuth(`/communities/${id}/admins/${userId}`, isAdmin ? { method: 'PUT', body: '{}' } : { method: 'DELETE' });
 }
 
-export async function apiCreateCommunity(payload: {
-  name: string;
-  slug?: string;
-  description: string;
-  coverImageUrl?: string;
-  coverPositionX?: number;
-  coverPositionY?: number;
-  coverScale?: number;
-  isPublished?: boolean;
-}): Promise<Community> {
+export async function apiCreateCommunity(payload: Schemas['CreateCommunityDto']): Promise<Community> {
   return apiFetchAuth<Community>('/communities', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -1336,16 +844,7 @@ export async function apiCreateCommunity(payload: {
 
 export async function apiUpdateCommunity(
   id: string,
-  payload: Partial<{
-    name: string;
-    slug: string;
-    description: string;
-    coverImageUrl: string;
-    coverPositionX: number;
-    coverPositionY: number;
-    coverScale: number;
-    isPublished: boolean;
-  }>,
+  payload: Schemas['UpdateCommunityDto'],
 ): Promise<Community> {
   return apiFetchAuth<Community>(`/communities/${id}`, {
     method: 'PATCH',
@@ -1359,64 +858,23 @@ export async function apiDeleteCommunity(id: string): Promise<void> {
 
 // ─── Notifications ────────────────────────────────────────────────────────────
 
-export type NotificationType =
-  | 'APPLICATION_SUBMITTED'
-  | 'APPLICATION_WITHDRAWN'
-  | 'APPLICATION_APPROVED'
-  | 'APPLICATION_REJECTED'
-  | 'PLAYER_REMOVED'
-  | 'GAME_RESCHEDULED'
-  | 'GAME_CANCELLED'
-  | 'GAME_APPROVED'
-  | 'GAME_RETURNED'
-  | 'GAME_REMOVED'
-  | 'JOIN_REQUESTED'
-  | 'JOIN_APPROVED'
-  | 'JOIN_REJECTED'
-  | 'MEMBER_REMOVED'
-  | 'COMMUNITY_ADMIN_GRANTED'
-  | 'COMMUNITY_ADMIN_REVOKED'
-  | 'COMMUNITY_APPROVED'
-  | 'COMMUNITY_RETURNED'
-  | 'COMMUNITY_UNTAGGED';
+export type NotificationType = NotificationItem['type'];
 
-export interface NotificationItem {
-  id: string;
-  type: NotificationType;
-  /** Заповнено в сповіщеннях про ігри. */
-  gameTitle: string | null;
-  /** Заповнено в сповіщеннях про спільноти. */
-  communityName: string | null;
-  /** Гра або стаття, з якої зняли тег спільноти. */
-  itemTitle: string | null;
-  playerName: string | null;
-  previousStartsAt: string | null;
-  startsAt: string | null;
-  /** Причина відмови, виключення чи скасування, якщо майстер її вказав. */
-  reason: string | null;
-  url: string;
-  readAt: string | null;
-  createdAt: string;
-}
+export type NotificationItem = Schemas['NotificationDto'];
 
-export interface NotificationPage {
-  items: NotificationItem[];
-  total: number;
-  page: number;
-  totalPages: number;
-}
+export type NotificationPage = Schemas['NotificationListDto'];
 
 export async function apiGetNotifications(page = 1): Promise<NotificationPage> {
   return apiFetchAuth<NotificationPage>(`/notifications?page=${page}&take=20`);
 }
 
-export async function apiGetUnreadNotifications(): Promise<{ count: number }> {
-  return apiFetchAuth<{ count: number }>('/notifications/unread-count');
+export async function apiGetUnreadNotifications(): Promise<Schemas['CountDto']> {
+  return apiFetchAuth<Schemas['CountDto']>('/notifications/unread-count');
 }
 
 /** Без списку позначає прочитаними всі сповіщення. Повертає, скільки лишилось. */
-export async function apiReadNotifications(ids?: string[]): Promise<{ count: number }> {
-  return apiFetchAuth<{ count: number }>('/notifications/read', {
+export async function apiReadNotifications(ids?: string[]): Promise<Schemas['CountDto']> {
+  return apiFetchAuth<Schemas['CountDto']>('/notifications/read', {
     method: 'POST',
     body: JSON.stringify({ ids }),
   });

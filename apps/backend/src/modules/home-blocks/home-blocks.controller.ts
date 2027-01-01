@@ -6,6 +6,7 @@ import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UpdateHomeBlockDto } from './dto/update-home-block.dto';
 import { HomeBlocksService } from './home-blocks.service';
+import { HomeBlockDto } from './dto/home-block.dto';
 
 @ApiTags('home-blocks')
 @RefreshesPages('home')
@@ -16,7 +17,7 @@ export class HomeBlocksController {
   @Public()
   @Get()
   @ApiOperation({ summary: 'List enabled homepage blocks' })
-  listPublic() {
+  listPublic(): Promise<HomeBlockDto[]> {
     return this.homeBlocksService.listPublic();
   }
 
@@ -24,7 +25,7 @@ export class HomeBlocksController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @ApiOperation({ summary: 'Admin: list all homepage blocks' })
-  adminList() {
+  adminList(): Promise<HomeBlockDto[]> {
     return this.homeBlocksService.adminList();
   }
 
@@ -32,7 +33,7 @@ export class HomeBlocksController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.EDITOR)
   @ApiOperation({ summary: 'Update homepage block' })
-  update(@Param('id') id: string, @Body() dto: UpdateHomeBlockDto) {
+  update(@Param('id') id: string, @Body() dto: UpdateHomeBlockDto): Promise<HomeBlockDto> {
     return this.homeBlocksService.update(id, dto);
   }
 }

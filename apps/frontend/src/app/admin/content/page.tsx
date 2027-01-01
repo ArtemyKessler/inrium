@@ -9,7 +9,7 @@ import AdminRouteShell from '@/components/admin/AdminRouteShell';
 import {
   apiGetAdminContentList,
   apiDeleteContent,
-  type ContentItemAdmin,
+  type ContentRowAdmin,
   type ContentType,
   type ContentStatus,
 } from '@/lib/api';
@@ -59,7 +59,7 @@ function Badge({ label, color }: { label: string; color: string }) {
 }
 
 function AdminContentContent() {
-  const [items, setItems] = useState<ContentItemAdmin[]>([]);
+  const [items, setItems] = useState<ContentRowAdmin[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
